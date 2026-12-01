@@ -17,7 +17,19 @@ public static class Transforms
         if (scaleX <= 0 || scaleY <= 0) throw new ArgumentOutOfRangeException(nameof(scaleX), "Scale must be positive.");
         var c = pattern.GetBounds();
         Apply(pattern, (x, y) => (c.CenterX + (x - c.CenterX) * scaleX, c.CenterY + (y - c.CenterY) * scaleY));
+
+        // Track the total change since the design was opened. Rows get closer (denser) as the design shrinks.
+        pattern.ScaleFromOriginalX *= scaleX;
+        pattern.ScaleFromOriginalY *= scaleY;
+        pattern.DensityFromOriginal /= Math.Sqrt(scaleX * scaleY);
     }
+
+    /// <summary>
+    /// The size relative to the original that a resize would produce, per axis.
+    /// Used to decide whether to warn, based on the total change rather than this step alone.
+    /// </summary>
+    public static (double X, double Y) ScaleAfter(EmbPattern pattern, double scaleX, double scaleY) =>
+        (pattern.ScaleFromOriginalX * scaleX, pattern.ScaleFromOriginalY * scaleY);
 
     /// <summary>Rotates clockwise (as seen on screen) by the given angle in degrees.</summary>
     public static void Rotate(EmbPattern pattern, double degrees)
@@ -40,6 +52,19 @@ public static class Transforms
             // Y points down, so this matrix turns clockwise on screen.
             return (c.CenterX + px * cos - py * sin, c.CenterY + px * sin + py * cos);
         });
+
+        // Keep the size-from-original tracking pointing the right way: a quarter turn swaps width and
+        // height; at other angles, uneven scaling can't be separated, so use the average.
+        var quarterTurns = Math.Abs(degrees % 180);
+        if (quarterTurns == 90)
+        {
+            (pattern.ScaleFromOriginalX, pattern.ScaleFromOriginalY) = (pattern.ScaleFromOriginalY, pattern.ScaleFromOriginalX);
+        }
+        else if (quarterTurns != 0)
+        {
+            var mean = Math.Sqrt(pattern.ScaleFromOriginalX * pattern.ScaleFromOriginalY);
+            pattern.ScaleFromOriginalX = pattern.ScaleFromOriginalY = mean;
+        }
     }
 
     public static void MirrorHorizontal(EmbPattern pattern)

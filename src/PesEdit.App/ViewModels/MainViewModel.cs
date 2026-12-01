@@ -141,15 +141,31 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (Pattern is null) return "";
             var b = Pattern.GetBounds();
-            return $"New size: {Mm(b.Width * ScaleX / 100)} × {Mm(b.Height * ScaleY / 100)} mm";
+            var (ox, oy) = Transforms.ScaleAfter(Pattern, ScaleX / 100, ScaleY / 100);
+            var ofOriginal = Math.Abs(ox - oy) < 0.0005
+                ? $"{ox * 100:0}%"
+                : $"{ox * 100:0}% × {oy * 100:0}%";
+            return $"New size: {Mm(b.Width * ScaleX / 100)} × {Mm(b.Height * ScaleY / 100)} mm ({ofOriginal} of the original)";
         }
     }
 
+    /// <summary>The resulting size relative to the original design, for the warning limits.</summary>
+    private (double X, double Y) ScaleFromOriginalAfterResize =>
+        Pattern is null ? (1, 1) : Transforms.ScaleAfter(Pattern, ScaleX / 100, ScaleY / 100);
+
+    private bool ResizeShrinksTooFar =>
+        ScaleFromOriginalAfterResize is var (x, y) && (x < Transforms.SafeScaleMin - 1e-9 || y < Transforms.SafeScaleMin - 1e-9);
+
+    private bool ResizeEnlargesTooFar =>
+        ScaleFromOriginalAfterResize is var (x, y) && (x > Transforms.SafeScaleMax + 1e-9 || y > Transforms.SafeScaleMax + 1e-9);
+
+    /// <summary>Warning shown under the resize box, judged against the original size (across several resizes).</summary>
     public string ScaleWarning =>
-        ScaleX / 100 is < Transforms.SafeScaleMin or > Transforms.SafeScaleMax ||
-        ScaleY / 100 is < Transforms.SafeScaleMin or > Transforms.SafeScaleMax
-            ? "More than 20% bigger or smaller can make stitches too loose or too dense. Test-sew first."
-            : "";
+        ResizeShrinksTooFar
+            ? "This takes the design below 80% of its original size. You'll be offered ways to reduce the stitches."
+            : ResizeEnlargesTooFar
+                ? "This takes the design above 120% of its original size. Stitches may be too loose. Test-sew first."
+                : "";
 
     public bool CanUndo => _undo.Count > 0;
     public bool CanRedo => _redo.Count > 0;
@@ -304,11 +320,15 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Applies an edit to a copy of the design, keeping the previous version for undo.</summary>
-    private void Edit(Action<EmbPattern> change, string status, int? selectAfter = null)
+    private void Edit(Action<EmbPattern> change, string status, int? selectAfter = null) =>
+        Edit(p => { change(p); return status; }, selectAfter);
+
+    /// <summary>As above, for edits that work out their own status message (e.g. counts of stitches removed).</summary>
+    private void Edit(Func<EmbPattern, string> change, int? selectAfter = null)
     {
         if (Pattern is null) return;
         var next = Pattern.Clone();
-        change(next);
+        var status = change(next);
 
         _undo.Push(Pattern);
         if (_undo.Count > MaxUndo)
@@ -339,6 +359,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(FitsHoop));
         OnPropertyChanged(nameof(HoopWarning));
         OnPropertyChanged(nameof(ScalePreview));
+        OnPropertyChanged(nameof(ScaleWarning));
         OnPropertyChanged(nameof(CanUndo));
         OnPropertyChanged(nameof(CanRedo));
         UndoCommand.NotifyCanExecuteChanged();
@@ -427,11 +448,43 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
         if (Math.Abs(ScaleX - 100) < 0.001 && Math.Abs(ScaleY - 100) < 0.001) return;
-        if (ScaleWarning.Length > 0 && !_dialogs.Confirm(ScaleWarning + "\n\nResize anyway?", "Resize"))
+
+        // Warnings are judged against the original size, so several small shrinks add up.
+        var option = ShrinkOption.ResizeOnly;
+        if (ResizeShrinksTooFar)
+        {
+            var (ox, oy) = ScaleFromOriginalAfterResize;
+            if (_dialogs.AskShrinkOption(Math.Min(ox, oy) * 100) is not { } chosen) return;
+            option = chosen;
+        }
+        else if (ResizeEnlargesTooFar && !_dialogs.Confirm(ScaleWarning + "\n\nResize anyway?", "Resize"))
+        {
             return;
+        }
 
         var (sx, sy) = (ScaleX / 100, ScaleY / 100);
-        Edit(p => Transforms.Scale(p, sx, sy), $"Resized to {ScaleX:0.#}% × {ScaleY:0.#}%.");
+        var label = $"Resized to {ScaleX:0.#}% × {ScaleY:0.#}%";
+        Edit(p =>
+        {
+            var before = p.TotalSewnStitches;
+            Transforms.Scale(p, sx, sy);
+
+            switch (option)
+            {
+                case ShrinkOption.RemoveShortStitches:
+                    StitchOptimizer.RemoveShortStitches(p);
+                    break;
+                case ShrinkOption.ThinOut:
+                    StitchOptimizer.ThinDenseAreas(p, StitchOptimizer.KeepRatioToRestoreDensity(p));
+                    StitchOptimizer.RemoveShortStitches(p);
+                    break;
+            }
+
+            var after = p.TotalSewnStitches;
+            return option == ShrinkOption.ResizeOnly
+                ? $"{label}."
+                : $"{label}. Stitches: {before:N0} → {after:N0} ({before - after:N0} removed). Sew a test piece before using it.";
+        });
         ResetScale();
     }
 

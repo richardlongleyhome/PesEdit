@@ -69,6 +69,21 @@ public sealed class EmbPattern
     /// </summary>
     public (short Width, short Height)? PecSizeFields { get; set; }
 
+    /// <summary>
+    /// Size relative to the design as it was opened (1 = original), per axis.
+    /// Used to warn about resizing too far in total, across several resizes. Not stored in the file.
+    /// </summary>
+    public double ScaleFromOriginalX { get; set; } = 1;
+
+    /// <inheritdoc cref="ScaleFromOriginalX"/>
+    public double ScaleFromOriginalY { get; set; } = 1;
+
+    /// <summary>
+    /// Stitch density relative to the original (1 = original; 2 = rows twice as close,
+    /// e.g. after shrinking to 50% without thinning). Not stored in the file.
+    /// </summary>
+    public double DensityFromOriginal { get; set; } = 1;
+
     public int TotalSewnStitches => Blocks.Sum(b => b.SewnStitchCount);
 
     /// <summary>Extent of the sewn stitches (jumps excluded), in 0.1 mm.</summary>
@@ -91,7 +106,14 @@ public sealed class EmbPattern
 
     public EmbPattern Clone()
     {
-        var copy = new EmbPattern { Name = Name, PecSizeFields = PecSizeFields };
+        var copy = new EmbPattern
+        {
+            Name = Name,
+            PecSizeFields = PecSizeFields,
+            ScaleFromOriginalX = ScaleFromOriginalX,
+            ScaleFromOriginalY = ScaleFromOriginalY,
+            DensityFromOriginal = DensityFromOriginal,
+        };
         copy.Blocks.AddRange(Blocks.Select(b => b.Clone()));
         return copy;
     }

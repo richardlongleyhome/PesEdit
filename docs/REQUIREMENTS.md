@@ -20,7 +20,8 @@ Status key: **Done** · **Needs testing** · **Planned** (later phase)
 | 1.2 | Show the stitches on screen | Done | Drawn in thread colours, centred in the chosen hoop, with a 10 mm grid. Zoom (wheel or buttons), pan (drag), fit (double-click). Jumps can be shown as dashed lines. |
 | 1.3 | List the colour changes | Done | Sewing order, thread name, Brother palette number, stitch count. Selecting a colour highlights it on the design. |
 | 1.4 | Change thread colours | Done | Choose from the Brother thread colours the machine uses, shown with the **Brother thread numbers the machine displays** (e.g. 800 Red). Find a thread by number or name. All 61 thread numbers are confirmed. The 3 appliqué markers aren't offered as colours, but designs that use them are labelled and kept intact. |
-| 1.5 | Resize the design | Done | Width/height percent, optional fixed proportions, shows the new size in mm. Warns when outside ±20% (stitch density isn't recalculated). |
+| 1.5 | Resize the design | Done | Width/height percent, optional fixed proportions, shows the new size in mm and as a percentage of the original. Limits are judged against the **original** size, so several small resizes add up. |
+| 1.5a | Handle stitches when shrinking a long way | Done (option 2 experimental) | Below 80% of the original, choose: **1.** remove stitches under 0.4 mm, keeping the 3 tie-in/tie-off stitches at each end of a run; **2.** thin dense fill/satin areas back to the original density by removing rows in pairs, then do option 1 (outlines untouched); **just resize**; or cancel. Above 120% asks yes/no. Tested on `38002.pes` at 50%: option 1 removed 147 stitches, option 2 about 3,400 (12,322 → ~8,900). Not yet test-sewn. |
 | 1.6 | Rotate the design | Done | 90° either way, or any angle. |
 | 1.7 | Mirror the design | Done | Left-right and top-bottom. |
 | 1.8 | Delete colour blocks | Done | With confirmation. At least one colour must remain. |

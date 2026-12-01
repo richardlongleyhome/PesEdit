@@ -3,6 +3,7 @@ using PesEdit.Core.Model;
 
 namespace PesEdit.Tests;
 
+[Collection(ViewModelTests.Name)]
 public class PaletteTests
 {
     [Theory]
@@ -71,6 +72,7 @@ public class PaletteTests
         public bool Confirm(string message, string title) => false;
         public bool? YesNoCancel(string message, string title) => null;
         public void Error(string message) { }
+        public App.Services.ShrinkOption? AskShrinkOption(double percentOfOriginal) => null;
     }
 
     [Theory]

@@ -65,7 +65,12 @@ Other details:
 - **Thread colours:** a .pes file stores a position (1–64) in Brother's fixed colour chart, and the machine shows the matching Brother thread number (e.g. 800 Red). The app shows those numbers. The table is in `Model/PecPalette.cs`, with its sources; the two ambiguous numbers were confirmed on the machine. Positions 62–64 are appliqué markers, not threads: they aren't offered as colours, but designs using them are labelled and saved intact. Screen colours are approximate.
 - **The writer follows PE-Design's encoding**: per-axis short/long stitch records, a zero-length jump after each colour change, spaces in the header, and the original file's size fields (PE-Design writes the hoop size there) and coordinates. An unedited design re-saves with byte-identical stitch data.
 - **Each colour block starts with a jump.** If an edit leaves a block starting with a sewn stitch, a trimmed jump is added, so reordering or deleting colours can't leave a long sewn stitch across the design.
-- **Resizing** moves stitches but doesn't recalculate fill density, so going more than about 20% bigger or smaller gives a warning.
+- **Resizing** moves stitches; it doesn't re-digitise. The limits (80%–120%) are judged against the size of the design as opened, so several small resizes add up. Shrinking below 80% offers a choice (`Core/StitchOptimizer.cs`):
+  1. Remove stitches under 0.4 mm, keeping the tie-in/tie-off stitches at each end of a run.
+  2. Experimental: find back-and-forth areas (fill rows, satin zig-zags), drop rows in pairs to restore the original density, then do option 1. Outlines and running stitches aren't touched.
+  3. Just resize.
+
+  Enlarging above 120% asks yes/no.
 
 ## Important: test on the machine
 

@@ -5,6 +5,7 @@ using PesEdit.Core.Formats;
 namespace PesEdit.Tests;
 
 /// <summary>Save / Save as behaviour, including when a backup of the original is kept.</summary>
+[Collection(ViewModelTests.Name)]
 public sealed class SaveBehaviourTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "PesEditTests", Guid.NewGuid().ToString("N"));
@@ -75,5 +76,6 @@ public sealed class SaveBehaviourTests : IDisposable
         public bool Confirm(string message, string title) => true;
         public bool? YesNoCancel(string message, string title) => false;
         public void Error(string message) => throw new InvalidOperationException(message);
+        public ShrinkOption? AskShrinkOption(double percentOfOriginal) => ShrinkOption.ResizeOnly;
     }
 }

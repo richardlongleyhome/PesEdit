@@ -57,14 +57,14 @@ public sealed class PaletteThreadViewModel(PecThread thread)
 
 public static class ThreadBrushes
 {
-    private static readonly Dictionary<int, SolidColorBrush> Cache = [];
+    // Thread-safe: brushes are frozen, so they can be shared across threads.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, SolidColorBrush> Cache = new();
 
-    public static SolidColorBrush For(int pecIndex)
+    public static SolidColorBrush For(int pecIndex) => Cache.GetOrAdd(pecIndex, static index =>
     {
-        if (Cache.TryGetValue(pecIndex, out var brush)) return brush;
-        var t = PecPalette.Get(pecIndex);
-        brush = new SolidColorBrush(Color.FromRgb(t.R, t.G, t.B));
+        var t = PecPalette.Get(index);
+        var brush = new SolidColorBrush(Color.FromRgb(t.R, t.G, t.B));
         brush.Freeze();
-        return Cache[pecIndex] = brush;
-    }
+        return brush;
+    });
 }

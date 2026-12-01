@@ -3,6 +3,19 @@ using Microsoft.Win32;
 
 namespace PesEdit.App.Services;
 
+/// <summary>What to do about stitches when shrinking a design a long way.</summary>
+public enum ShrinkOption
+{
+    /// <summary>Just resize.</summary>
+    ResizeOnly,
+
+    /// <summary>Option 1: remove stitches too short to sew well.</summary>
+    RemoveShortStitches,
+
+    /// <summary>Option 2 (experimental): thin dense areas back to the original density, then remove short stitches.</summary>
+    ThinOut,
+}
+
 /// <summary>File and message dialogs, behind an interface so view models don't touch UI types.</summary>
 public interface IDialogs
 {
@@ -12,6 +25,11 @@ public interface IDialogs
     /// <returns>true = Yes, false = No, null = Cancel.</returns>
     bool? YesNoCancel(string message, string title);
     void Error(string message);
+
+    /// <summary>Asks how to handle stitches when a resize takes the design below the safe size.</summary>
+    /// <param name="percentOfOriginal">The resulting size as a percentage of the original design.</param>
+    /// <returns>The choice, or null to cancel the resize.</returns>
+    ShrinkOption? AskShrinkOption(double percentOfOriginal);
 }
 
 public sealed class WpfDialogs : IDialogs
@@ -52,4 +70,10 @@ public sealed class WpfDialogs : IDialogs
 
     public void Error(string message) =>
         MessageBox.Show(message, "PesEdit", MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    public ShrinkOption? AskShrinkOption(double percentOfOriginal)
+    {
+        var dialog = new ShrinkOptionsWindow(percentOfOriginal) { Owner = Application.Current.MainWindow };
+        return dialog.ShowDialog() == true ? dialog.Choice : null;
+    }
 }

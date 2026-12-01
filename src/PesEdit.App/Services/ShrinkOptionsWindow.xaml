@@ -1,0 +1,56 @@
+<Window x:Class="PesEdit.App.Services.ShrinkOptionsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Shrinking the design"
+        Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        FontSize="15">
+    <Window.Resources>
+        <Style x:Key="Choice" TargetType="Button">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="14,10" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+        <Style x:Key="ChoiceTitle" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="ChoiceText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="#555" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,3,0,0" />
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="20">
+        <TextBlock x:Name="Heading" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
+        <TextBlock TextWrapping="Wrap" Foreground="#444" Margin="0,0,0,16"
+                   Text="Shrinking packs the stitches closer together. The design can come out stiff and dense, and very short stitches can break the thread. Choose how to handle the stitches:" />
+
+        <Button Style="{StaticResource Choice}" Click="OnRemoveShort" IsDefault="True">
+            <StackPanel>
+                <TextBlock Style="{StaticResource ChoiceTitle}" Text="1. Remove very short stitches (recommended)" />
+                <TextBlock Style="{StaticResource ChoiceText}"
+                           Text="Removes stitches too short to sew well (under 0.4 mm). The locking stitches at the start and end of each section are always kept. The design looks the same, but it will still be denser than the original." />
+            </StackPanel>
+        </Button>
+
+        <Button Style="{StaticResource Choice}" Click="OnThinOut">
+            <StackPanel>
+                <TextBlock Style="{StaticResource ChoiceTitle}" Text="2. Thin out dense areas (experimental)" />
+                <TextBlock Style="{StaticResource ChoiceText}"
+                           Text="Also removes rows from filled areas and satin borders to bring the density back close to the original's, then removes very short stitches. Outlines aren't changed. Results vary by design, so sew a test piece first." />
+            </StackPanel>
+        </Button>
+
+        <Button Style="{StaticResource Choice}" Click="OnResizeOnly">
+            <StackPanel>
+                <TextBlock Style="{StaticResource ChoiceTitle}" Text="Just resize" />
+                <TextBlock Style="{StaticResource ChoiceText}" Text="Keep every stitch. Fine for small changes or simple designs." />
+            </StackPanel>
+        </Button>
+
+        <Button Content="Cancel" IsCancel="True" HorizontalAlignment="Right" Padding="18,6" Margin="0,4,0,0" />
+    </StackPanel>
+</Window>
