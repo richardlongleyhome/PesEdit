@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PesEdit.App/PesEdit.App.csproj" />
+    <Project Path="src/PesEdit.Core/PesEdit.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PesEdit.Tests/PesEdit.Tests.csproj" />
+  </Folder>
+</Solution>
