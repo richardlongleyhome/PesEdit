@@ -4,6 +4,7 @@
         xmlns:controls="clr-namespace:PesEdit.App.Controls"
         xmlns:vm="clr-namespace:PesEdit.App.ViewModels"
         Title="{Binding Title}"
+        Icon="Assets/PesEdit.ico"
         Width="1200" Height="800" MinWidth="900" MinHeight="600"
         FontSize="15"
         WindowStartupLocation="CenterScreen"
