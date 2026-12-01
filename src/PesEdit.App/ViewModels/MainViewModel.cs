@@ -30,7 +30,8 @@ public sealed partial class MainViewModel : ObservableObject
         _settings = settings;
         _selectedHoop = Hoop.All.FirstOrDefault(h => h.Name == settings.HoopName) ?? Hoop.All[0];
         _showJumps = settings.ShowJumps;
-        Palette = PecPalette.Threads.Select(t => new PaletteThreadViewModel(t)).ToList();
+        // Appliqué markers aren't threads, so they aren't offered as colours.
+        Palette = PecPalette.Threads.Where(t => !t.IsApplique).Select(t => new PaletteThreadViewModel(t)).ToList();
     }
 
     // ---------------------------------------------------------------- State

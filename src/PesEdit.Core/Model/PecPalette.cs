@@ -9,6 +9,12 @@ public sealed record PecThread(int Index, string Name, byte R, byte G, byte B, s
 {
     /// <summary>e.g. "800 Red", or just the name when the number isn't known.</summary>
     public string DisplayName => BrotherCode is null ? Name : $"{BrotherCode} {Name}";
+
+    /// <summary>
+    /// Positions 62-64 aren't threads: they mark appliqué steps (the machine stops so fabric can be
+    /// placed or tacked down). They're kept so such designs open and save intact, but aren't offered as colours.
+    /// </summary>
+    public bool IsApplique => Index >= 62;
 }
 
 /// <summary>
@@ -18,11 +24,10 @@ public sealed record PecThread(int Index, string Name, byte R, byte G, byte B, s
 ///
 /// Sources: positions, names and RGB follow pyembroidery's EmbThreadPec table. Brother thread
 /// numbers come from the EZ Stitch Digitizing "Brother Country" thread chart, matched by
-/// name and RGB. Numbers are left out where the match is ambiguous:
-///   34 "Cream Yellow": the chart's Cream Yellow (812) has the RGB of position 63 instead.
-///   57 "Flesh Pink": a duplicate name; the chart has one Flesh Pink (124) and an unmatched Linen (307).
-///   62-64 are applique markers, not threads.
-/// Confirm these against the machine before filling them in.
+/// name and RGB. Two were ambiguous in that chart and were confirmed on the user's machine (Dec 2026):
+///   34 "Cream Yellow" = 812.
+///   57 "Flesh Pink" = 124, the same number as position 42.
+/// Positions 62-64 are appliqué markers, not threads, so they have no number.
 /// </summary>
 public static class PecPalette
 {
@@ -61,7 +66,7 @@ public static class PecPalette
         new(31, "Seacrest", 168, 221, 196, "542"),
         new(32, "Sky Blue", 37, 132, 187, "019"),
         new(33, "Pumpkin", 254, 179, 67, "126"),
-        new(34, "Cream Yellow", 255, 243, 107),          // number unconfirmed (see above)
+        new(34, "Cream Yellow", 255, 243, 107, "812"),   // confirmed on the machine
         new(35, "Khaki", 208, 166, 96, "348"),
         new(36, "Clay Brown", 209, 84, 0, "339"),
         new(37, "Leaf Green", 102, 186, 73, "509"),
@@ -84,7 +89,7 @@ public static class PecPalette
         new(54, "Emerald Green", 0, 103, 62, "507"),
         new(55, "Purple", 78, 41, 144, "614"),
         new(56, "Moss Green", 47, 126, 32, "515"),
-        new(57, "Flesh Pink", 255, 204, 204),            // number unconfirmed (see above)
+        new(57, "Flesh Pink", 255, 204, 204, "124"),     // confirmed on the machine (same number as 42)
         new(58, "Harvest Gold", 255, 217, 17, "206"),
         new(59, "Electric Blue", 9, 91, 166, "420"),
         new(60, "Lemon Yellow", 240, 249, 112, "202"),

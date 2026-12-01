@@ -76,14 +76,13 @@
                                             <Run Text="{Binding ThreadNumber, Mode=OneWay}" FontWeight="SemiBold" />
                                             <Run Text="{Binding ThreadName, Mode=OneWay}" />
                                         </TextBlock>
-                                        <TextBlock Text="thread number not confirmed" FontSize="12" Foreground="#888">
+                                        <TextBlock Text="{Binding Note}" FontSize="12" Foreground="#888">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
                                                     <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsNumberUnconfirmed}" Value="True">
-                                                            <Setter Property="Visibility" Value="Visible" />
-                                                        </DataTrigger>
+                                                        <Trigger Property="Text" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </Trigger>
                                                     </Style.Triggers>
                                                 </Style>
                                             </TextBlock.Style>

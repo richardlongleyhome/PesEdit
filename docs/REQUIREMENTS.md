@@ -19,7 +19,7 @@ Status key: **Done** · **Needs testing** · **Planned** (later phase)
 | 1.1 | Open `.pes` files | Done | Any PES version: reads the PEC section, which all versions contain. Also opens by drag-and-drop or command-line path. |
 | 1.2 | Show the stitches on screen | Done | Drawn in thread colours, centred in the chosen hoop, with a 10 mm grid. Zoom (wheel or buttons), pan (drag), fit (double-click). Jumps can be shown as dashed lines. |
 | 1.3 | List the colour changes | Done | Sewing order, thread name, Brother palette number, stitch count. Selecting a colour highlights it on the design. |
-| 1.4 | Change thread colours | Done | Choose from the Brother thread colours the machine uses, shown with the **Brother thread numbers the machine displays** (e.g. 800 Red). Find a thread by number or name. Two numbers are unconfirmed (see Open questions). |
+| 1.4 | Change thread colours | Done | Choose from the Brother thread colours the machine uses, shown with the **Brother thread numbers the machine displays** (e.g. 800 Red). Find a thread by number or name. All 61 thread numbers are confirmed. The 3 appliqué markers aren't offered as colours, but designs that use them are labelled and kept intact. |
 | 1.5 | Resize the design | Done | Width/height percent, optional fixed proportions, shows the new size in mm. Warns when outside ±20% (stitch density isn't recalculated). |
 | 1.6 | Rotate the design | Done | 90° either way, or any angle. |
 | 1.7 | Mirror the design | Done | Left-right and top-bottom. |
@@ -52,9 +52,7 @@ These weren't specified. Each can be revisited.
 - Confirm the hoop size(s) used with the M380D.
 - More of her real `.pes` files, especially ones she saved herself in PE-Design 11 (one downloaded design has been tested so far).
 - Result of the first machine test (requirement 1.10).
-- Confirm two Brother thread numbers on the machine. A .pes file stores a chart position (1–64), and the machine shows the matching Brother number:
-  - **Position 57 ("Flesh Pink"):** probably 124 or 307 (Linen). Check the number the machine shows for colour 10 of `38002.pes`, which uses this position.
-  - **Position 34 ("Cream Yellow"):** possibly 812.
+- ~~Confirm two Brother thread numbers on the machine.~~ Done: position 34 Cream Yellow = 812, position 57 Flesh Pink = 124 (same number as position 42).
 
 ## Candidate improvements
 

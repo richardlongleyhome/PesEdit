@@ -14,7 +14,11 @@ public sealed class BlockViewModel(int index, ColorBlock block)
     /// <summary>The Brother thread number shown on the machine, e.g. "800", or empty if unconfirmed.</summary>
     public string ThreadNumber => Thread.BrotherCode ?? "";
 
-    public bool IsNumberUnconfirmed => Thread.BrotherCode is null;
+    /// <summary>Small note under the name: appliqué steps aren't threads; otherwise flags a missing number.</summary>
+    public string Note =>
+        Thread.IsApplique ? "appliqué step, not a thread colour"
+        : Thread.BrotherCode is null ? "thread number not confirmed"
+        : "";
     public int StitchCount { get; } = block.SewnStitchCount;
     public Brush Swatch { get; } = ThreadBrushes.For(block.PecColorIndex);
 }

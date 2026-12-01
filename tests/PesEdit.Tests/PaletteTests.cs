@@ -21,19 +21,56 @@ public class PaletteTests
     }
 
     [Fact]
-    public void Numbers_are_unique_and_three_digits()
+    public void Numbers_are_three_digits_and_unique_apart_from_flesh_pink()
     {
         var codes = PecPalette.Threads.Select(t => t.BrotherCode).OfType<string>().ToList();
-        Assert.Equal(codes.Count, codes.Distinct().Count());
         Assert.All(codes, c => Assert.Matches("^[0-9]{3}$", c));
+
+        // Both Flesh Pinks (positions 42 and 57) are 124 on the machine; every other number is unique.
+        var duplicates = codes.GroupBy(c => c).Where(g => g.Count() > 1).Select(g => g.Key);
+        Assert.Equal(["124"], duplicates);
+    }
+
+    [Theory]
+    [InlineData(34, "812", "Cream Yellow")]
+    [InlineData(57, "124", "Flesh Pink")]
+    public void Numbers_confirmed_on_the_machine(int index, string code, string name)
+    {
+        Assert.Equal(code, PecPalette.Get(index).BrotherCode);
+        Assert.Equal(name, PecPalette.Get(index).Name);
     }
 
     [Fact]
-    public void Unconfirmed_and_applique_entries_have_no_number()
+    public void Every_thread_has_a_number_and_only_applique_markers_do_not()
     {
-        foreach (var index in new[] { 34, 57, 62, 63, 64 })
-            Assert.Null(PecPalette.Get(index).BrotherCode);
-        Assert.Equal(59, PecPalette.Threads.Count(t => t.BrotherCode is not null));
+        Assert.All(PecPalette.Threads.Where(t => !t.IsApplique), t => Assert.NotNull(t.BrotherCode));
+        Assert.Equal([62, 63, 64], PecPalette.Threads.Where(t => t.IsApplique).Select(t => t.Index));
+        Assert.All(PecPalette.Threads.Where(t => t.IsApplique), t => Assert.Null(t.BrotherCode));
+    }
+
+    [Fact]
+    public void Applique_markers_are_not_offered_in_the_palette()
+    {
+        var vm = new MainViewModel(new NoDialogs(), new App.Services.Settings());
+        Assert.Equal(61, vm.Palette.Count);
+        Assert.DoesNotContain(vm.Palette, t => t.Thread.IsApplique);
+    }
+
+    [Fact]
+    public void Applique_block_in_a_design_is_labelled_not_hidden()
+    {
+        var block = new BlockViewModel(0, new ColorBlock(63, [new(0, 0), new(10, 0)]));
+        Assert.Equal("appliqué step, not a thread colour", block.Note);
+        Assert.Equal("", new BlockViewModel(0, new ColorBlock(5, [new(0, 0), new(10, 0)])).Note);
+    }
+
+    private sealed class NoDialogs : App.Services.IDialogs
+    {
+        public string? OpenPes() => null;
+        public string? SavePes(string suggestedPath) => null;
+        public bool Confirm(string message, string title) => false;
+        public bool? YesNoCancel(string message, string title) => null;
+        public void Error(string message) { }
     }
 
     [Theory]
@@ -49,6 +86,8 @@ public class PaletteTests
 
     [Theory]
     [InlineData("800", new[] { 5 })]
+    [InlineData("124", new[] { 42, 57 })]        // both Flesh Pinks
+    [InlineData("812", new[] { 34 })]
     [InlineData("80", new[] { 5, 44, 45, 48 })]   // 800, 808, 804, 807
     [InlineData("7", new[] { 1, 4, 19, 23, 27 })] // 007, 070, 079 (leading zeros optional), 704, 707
     [InlineData("07", new[] { 1, 4, 27 })]       // 007, 070, 079
