@@ -57,32 +57,49 @@ public static class StitchOptimizer
     /// </summary>
     public static int ThinDenseAreas(EmbPattern pattern, double keepRatio)
     {
+        var removed = 0;
+        foreach (var block in pattern.Blocks)
+            removed += ThinBlock(block, keepRatio);
+        return removed;
+    }
+
+    /// <summary>
+    /// Thins each colour back to its own original density. Parts of a combined design may have
+    /// been resized by different amounts, so each block uses its own ratio.
+    /// Returns the number of stitches removed.
+    /// </summary>
+    public static int RestoreOriginalDensity(EmbPattern pattern)
+    {
+        var removed = 0;
+        foreach (var block in pattern.Blocks)
+            removed += ThinBlock(block, block.DensityFromOriginal <= 1 ? 1 : 1 / block.DensityFromOriginal);
+        return removed;
+    }
+
+    private static int ThinBlock(ColorBlock block, double keepRatio)
+    {
         if (keepRatio >= 0.999) return 0;
         keepRatio = Math.Clamp(keepRatio, 0.25, 1);
 
-        var removed = 0;
-        foreach (var block in pattern.Blocks)
+        var src = block.Stitches;
+        var drop = new bool[src.Count];
+
+        foreach (var (start, end) in Runs(src))
         {
-            var src = block.Stitches;
-            var drop = new bool[src.Count];
-
-            foreach (var (start, end) in Runs(src))
-            {
-                if (src[start].IsJump) continue;
-                MarkThinning(src, start, end, keepRatio, drop);
-            }
-
-            var kept = new List<StitchPoint>(src.Count);
-            for (var i = 0; i < src.Count; i++)
-            {
-                if (drop[i]) removed++;
-                else kept.Add(src[i]);
-            }
-            block.Stitches.Clear();
-            block.Stitches.AddRange(kept);
+            if (src[start].IsJump) continue;
+            MarkThinning(src, start, end, keepRatio, drop);
         }
 
-        pattern.DensityFromOriginal *= keepRatio;
+        var removed = 0;
+        var kept = new List<StitchPoint>(src.Count);
+        for (var i = 0; i < src.Count; i++)
+        {
+            if (drop[i]) removed++;
+            else kept.Add(src[i]);
+        }
+        block.Stitches.Clear();
+        block.Stitches.AddRange(kept);
+        block.DensityFromOriginal *= keepRatio;
         return removed;
     }
 

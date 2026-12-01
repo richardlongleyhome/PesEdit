@@ -42,7 +42,27 @@ public sealed class ColorBlock
 
     public int SewnStitchCount => Stitches.Count(s => !s.IsJump);
 
-    public ColorBlock Clone() => new(PecColorIndex, Stitches);
+    /// <summary>
+    /// Size relative to this block's original design (1 = as opened), per axis. Tracked per block
+    /// because a combined design can contain parts resized by different amounts. Not stored in the file.
+    /// </summary>
+    public double ScaleFromOriginalX { get; set; } = 1;
+
+    /// <inheritdoc cref="ScaleFromOriginalX"/>
+    public double ScaleFromOriginalY { get; set; } = 1;
+
+    /// <summary>
+    /// Stitch density relative to the original (1 = original; 2 = rows twice as close,
+    /// e.g. after shrinking to 50% without thinning). Not stored in the file.
+    /// </summary>
+    public double DensityFromOriginal { get; set; } = 1;
+
+    public ColorBlock Clone() => new(PecColorIndex, Stitches)
+    {
+        ScaleFromOriginalX = ScaleFromOriginalX,
+        ScaleFromOriginalY = ScaleFromOriginalY,
+        DensityFromOriginal = DensityFromOriginal,
+    };
 }
 
 public readonly record struct Bounds(double Left, double Top, double Right, double Bottom)
@@ -70,19 +90,21 @@ public sealed class EmbPattern
     public (short Width, short Height)? PecSizeFields { get; set; }
 
     /// <summary>
-    /// Size relative to the design as it was opened (1 = original), per axis.
-    /// Used to warn about resizing too far in total, across several resizes. Not stored in the file.
+    /// Size relative to the original, per axis: the smallest of any part (1 = original).
+    /// Used to warn about shrinking too far in total, across several resizes.
     /// </summary>
-    public double ScaleFromOriginalX { get; set; } = 1;
+    public double ScaleFromOriginalX => Blocks.Count == 0 ? 1 : Blocks.Min(b => b.ScaleFromOriginalX);
 
     /// <inheritdoc cref="ScaleFromOriginalX"/>
-    public double ScaleFromOriginalY { get; set; } = 1;
+    public double ScaleFromOriginalY => Blocks.Count == 0 ? 1 : Blocks.Min(b => b.ScaleFromOriginalY);
 
-    /// <summary>
-    /// Stitch density relative to the original (1 = original; 2 = rows twice as close,
-    /// e.g. after shrinking to 50% without thinning). Not stored in the file.
-    /// </summary>
-    public double DensityFromOriginal { get; set; } = 1;
+    /// <summary>Largest size relative to the original of any part, per axis. Used to warn about enlarging too far.</summary>
+    public (double X, double Y) LargestScaleFromOriginal => Blocks.Count == 0
+        ? (1, 1)
+        : (Blocks.Max(b => b.ScaleFromOriginalX), Blocks.Max(b => b.ScaleFromOriginalY));
+
+    /// <summary>Stitch density relative to the original: the densest part (1 = original).</summary>
+    public double DensityFromOriginal => Blocks.Count == 0 ? 1 : Blocks.Max(b => b.DensityFromOriginal);
 
     public int TotalSewnStitches => Blocks.Sum(b => b.SewnStitchCount);
 
@@ -110,9 +132,6 @@ public sealed class EmbPattern
         {
             Name = Name,
             PecSizeFields = PecSizeFields,
-            ScaleFromOriginalX = ScaleFromOriginalX,
-            ScaleFromOriginalY = ScaleFromOriginalY,
-            DensityFromOriginal = DensityFromOriginal,
         };
         copy.Blocks.AddRange(Blocks.Select(b => b.Clone()));
         return copy;

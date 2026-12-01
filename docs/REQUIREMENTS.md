@@ -36,8 +36,29 @@ Status key: **Done** · **Needs testing** · **Planned** (later phase)
 
 | # | Requirement | Status |
 |---|---|---|
-| 2.1 | Combine designs (merge two `.pes` files) | Planned |
+| 2.1 | Combine designs (merge two `.pes` files) | Done (needs machine test) — see below |
 | 2.2 | Add text / lettering | Planned |
+
+### 2.1 Combine designs – how it works
+
+Requested: import a design onto the open one, placed in the space around it, then moved into position. Keep it the
+same size at first, and allow the import to be rejected if it doesn't look right.
+
+- **Add design…** (toolbar) reads a second `.pes` file and places it to the right of or under the open design,
+  whichever suits the selected hoop better, with a 5 mm gap. It keeps its real size.
+- **Placing mode:** the new design is shown in full colour in a blue frame; the open design is faded. It can be dragged,
+  moved with arrow buttons or keys (1 mm; Shift = 0.1 mm), and rotated, flipped or resized on its own (with the usual
+  80%/120% checks and shrink options). The size and hoop check in the status bar cover both designs. Colour editing,
+  saving and undo are paused until it's kept or cancelled.
+- **Keep** adds its colours after the existing ones (one undo step). **Cancel** leaves the design as it was. Closing or
+  opening another file while placing asks first.
+- The preview always centres the combined design in the hoop, as the machine does.
+- Size tracking is now per colour block, so a part shrunk before or during placing still counts towards the 80% limit
+  later, and option 2 thins each part back to its own original density.
+- When saving, the original file's PEC size fields are kept unless the design has grown past them, in which case the
+  design size is written.
+- Tested by combining `38002.pes` with a 50% copy of itself (option 2) in the 130 × 180 mm hoop: 30 colours,
+  21,242 stitches, 94.9 × 172.3 mm, reads back correctly. Not yet sewn.
 
 ## Decisions made during Phase 1
 
@@ -47,6 +68,7 @@ These weren't specified. Each can be revisited.
 - **Saved files contain the machine (PEC) data only**, not PE-Design's editable object data. This is sufficient for sewing. If full PE-Design compatibility is needed later, a full PES v6 writer can be added.
 - **Thread colours are limited to the machine's 64-colour Brother chart.** That's all the machine can store, so names on screen match the machine.
 - **Hoop default is 100 × 100 mm.** To confirm: which hoop(s) she uses with the M380D.
+- **PES files and Brother thread numbers only.** Other thread brands (Madeira, Isacord…) and other machine makes/formats were discussed and left out for now (December 2026). The 64 Brother numbers apply to every Brother and Baby Lock PES machine.
 
 ## Open questions
 

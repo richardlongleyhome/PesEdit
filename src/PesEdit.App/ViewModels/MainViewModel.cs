@@ -42,8 +42,28 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasPattern), nameof(SizeText), nameof(StitchText), nameof(FitsHoop), nameof(HoopWarning))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAsCommand), nameof(RotateLeftCommand), nameof(RotateRightCommand),
         nameof(RotateCustomCommand), nameof(MirrorHorizontalCommand), nameof(MirrorVerticalCommand), nameof(ApplyScaleCommand),
-        nameof(MergeColorsCommand))]
+        nameof(MergeColorsCommand), nameof(AddDesignCommand))]
     private EmbPattern? _pattern;
+
+    /// <summary>
+    /// A design being added, not yet part of <see cref="Pattern"/>. While it's set, moves and the
+    /// rotate/flip/resize tools apply to it alone, until Keep or Cancel.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPlacing), nameof(IsNotPlacing), nameof(HasSelection), nameof(SizeText), nameof(StitchText), nameof(FitsHoop), nameof(HoopWarning),
+        nameof(ScalePreview), nameof(ScaleWarning), nameof(RotateHeader), nameof(ResizeHeader), nameof(CanUndo), nameof(CanRedo))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(SaveAsCommand), nameof(UndoCommand), nameof(RedoCommand),
+        nameof(AddDesignCommand), nameof(KeepPlacementCommand), nameof(CancelPlacementCommand), nameof(NudgeCommand),
+        nameof(MergeColorsCommand), nameof(MoveUpCommand), nameof(MoveDownCommand), nameof(DeleteBlockCommand), nameof(SetColorCommand))]
+    private EmbPattern? _placing;
+
+    /// <summary>Bumped whenever the design being added changes, so the canvas redraws.</summary>
+    [ObservableProperty]
+    private int _placingVersion;
+
+    /// <summary>File name of the design being added.</summary>
+    [ObservableProperty]
+    private string _placingName = "";
 
     /// <summary>Bumped whenever the design changes, so the canvas redraws.</summary>
     [ObservableProperty]
@@ -110,7 +130,28 @@ public sealed partial class MainViewModel : ObservableObject
     public IReadOnlyList<Fabric> Fabrics => Fabric.All;
 
     public bool HasPattern => Pattern is not null;
-    public bool HasSelection => SelectedBlock is not null;
+    public bool HasSelection => SelectedBlock is not null && !IsPlacing;
+    public bool IsPlacing => Placing is not null;
+    public bool IsNotPlacing => Placing is null;
+    private bool CanSave => HasPattern && !IsPlacing;
+    private bool CanAddDesign => HasPattern && !IsPlacing;
+    private bool CanEditColours => HasPattern && !IsPlacing;
+
+    /// <summary>What the rotate/flip/resize tools act on: the design being added, or the whole design.</summary>
+    private EmbPattern? Target => Placing ?? Pattern;
+
+    public string RotateHeader => IsPlacing ? "Rotate and flip the added design" : "Rotate and flip";
+    public string ResizeHeader => IsPlacing ? "Resize the added design" : "Resize";
+
+    /// <summary>Extent of the design plus any design being added: what the machine will sew.</summary>
+    private Bounds CombinedBounds()
+    {
+        if (Pattern is null) return Bounds.Empty;
+        var a = Pattern.GetBounds();
+        if (Placing is null) return a;
+        var b = Placing.GetBounds();
+        return new Bounds(Math.Min(a.Left, b.Left), Math.Min(a.Top, b.Top), Math.Max(a.Right, b.Right), Math.Max(a.Bottom, b.Bottom));
+    }
     public int SelectedBlockIndex => SelectedBlock?.Index ?? -1;
 
     public string Title =>
@@ -121,20 +162,29 @@ public sealed partial class MainViewModel : ObservableObject
         get
         {
             if (Pattern is null) return "";
-            var b = Pattern.GetBounds();
+            var b = CombinedBounds();
             return $"{Mm(b.Width)} × {Mm(b.Height)} mm";
         }
     }
 
-    public string StitchText => Pattern is null ? "" :
-        $"{Pattern.TotalSewnStitches:N0} stitches · {Pattern.Blocks.Count} colour{(Pattern.Blocks.Count == 1 ? "" : "s")}";
+    /// <summary>Stitch and colour counts, including a design being added.</summary>
+    public string StitchText
+    {
+        get
+        {
+            if (Pattern is null) return "";
+            var stitches = Pattern.TotalSewnStitches + (Placing?.TotalSewnStitches ?? 0);
+            var colours = Pattern.Blocks.Count + (Placing?.Blocks.Count ?? 0);
+            return $"{stitches:N0} stitches · {colours} colour{(colours == 1 ? "" : "s")}";
+        }
+    }
 
     public bool FitsHoop
     {
         get
         {
             if (Pattern is null) return true;
-            var b = Pattern.GetBounds();
+            var b = CombinedBounds();
             return b.Width <= SelectedHoop.WidthMm * 10 && b.Height <= SelectedHoop.HeightMm * 10;
         }
     }
@@ -145,25 +195,33 @@ public sealed partial class MainViewModel : ObservableObject
     {
         get
         {
-            if (Pattern is null) return "";
-            var b = Pattern.GetBounds();
-            var (ox, oy) = Transforms.ScaleAfter(Pattern, ScaleX / 100, ScaleY / 100);
+            if (Target is not { } target) return "";
+            var b = target.GetBounds();
+            var (ox, oy) = Transforms.ScaleAfter(target, ScaleX / 100, ScaleY / 100);
+            var (lx, ly) = Transforms.LargestScaleAfter(target, ScaleX / 100, ScaleY / 100);
             var ofOriginal = Math.Abs(ox - oy) < 0.0005
                 ? $"{ox * 100:0}%"
                 : $"{ox * 100:0}% × {oy * 100:0}%";
-            return $"New size: {Mm(b.Width * ScaleX / 100)} × {Mm(b.Height * ScaleY / 100)} mm ({ofOriginal} of the original)";
+            // A combined design whose parts were resized differently: show the range.
+            var mixed = Math.Abs(lx - ox) > 0.0005 || Math.Abs(ly - oy) > 0.0005;
+            var ofLargest = Math.Abs(lx - ly) < 0.0005 ? $"{lx * 100:0}%" : $"{lx * 100:0}% × {ly * 100:0}%";
+            return mixed
+                ? $"New size: {Mm(b.Width * ScaleX / 100)} × {Mm(b.Height * ScaleY / 100)} mm (parts between {ofOriginal} and {ofLargest} of their original size)"
+                : $"New size: {Mm(b.Width * ScaleX / 100)} × {Mm(b.Height * ScaleY / 100)} mm ({ofOriginal} of the original)";
         }
     }
 
     /// <summary>The resulting size relative to the original design, for the warning limits.</summary>
     private (double X, double Y) ScaleFromOriginalAfterResize =>
-        Pattern is null ? (1, 1) : Transforms.ScaleAfter(Pattern, ScaleX / 100, ScaleY / 100);
+        Target is null ? (1, 1) : Transforms.ScaleAfter(Target, ScaleX / 100, ScaleY / 100);
 
     private bool ResizeShrinksTooFar =>
         ScaleFromOriginalAfterResize is var (x, y) && (x < Transforms.SafeScaleMin - 1e-9 || y < Transforms.SafeScaleMin - 1e-9);
 
     private bool ResizeEnlargesTooFar =>
-        ScaleFromOriginalAfterResize is var (x, y) && (x > Transforms.SafeScaleMax + 1e-9 || y > Transforms.SafeScaleMax + 1e-9);
+        Target is not null &&
+        Transforms.LargestScaleAfter(Target, ScaleX / 100, ScaleY / 100) is var (x, y) &&
+        (x > Transforms.SafeScaleMax + 1e-9 || y > Transforms.SafeScaleMax + 1e-9);
 
     /// <summary>Warning shown under the resize box, judged against the original size (across several resizes).</summary>
     public string ScaleWarning =>
@@ -173,8 +231,8 @@ public sealed partial class MainViewModel : ObservableObject
                 ? "This takes the design above 120% of its original size. Stitches may be too loose. Test-sew first."
                 : "";
 
-    public bool CanUndo => _undo.Count > 0;
-    public bool CanRedo => _redo.Count > 0;
+    public bool CanUndo => _undo.Count > 0 && !IsPlacing;
+    public bool CanRedo => _redo.Count > 0 && !IsPlacing;
 
     partial void OnSelectedHoopChanged(Hoop value)
     {
@@ -228,6 +286,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             _undo.Clear();
             _redo.Clear();
+            Placing = null;
             FilePath = path;
             SetPattern(pattern, dirty: false);
             ResetScale();
@@ -241,14 +300,14 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    [RelayCommand(CanExecute = nameof(HasPattern))]
+    [RelayCommand(CanExecute = nameof(CanSave))]
     private void Save()
     {
         if (FilePath is null) { SaveAs(); return; }
         WriteTo(FilePath, isOverwrite: true);
     }
 
-    [RelayCommand(CanExecute = nameof(HasPattern))]
+    [RelayCommand(CanExecute = nameof(CanSave))]
     private void SaveAs()
     {
         var suggested = FilePath is null
@@ -300,14 +359,19 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Asks about unsaved changes. Returns false if the user cancels.</summary>
     public bool ConfirmDiscard()
     {
-        if (!IsDirty) return true;
-        var answer = _dialogs.YesNoCancel("Save your changes first?", "Unsaved changes");
+        if (!IsDirty && !IsPlacing) return true;
+        var message = IsPlacing
+            ? "You're still placing an added design.\n\nKeep it and save your changes first?"
+            : "Save your changes first?";
+        var answer = _dialogs.YesNoCancel(message, "Unsaved changes");
         if (answer is null) return false;
         if (answer == true)
         {
+            if (IsPlacing) KeepPlacement();
             Save();
             return !IsDirty;
         }
+        Placing = null;
         return true;
     }
 
@@ -380,6 +444,117 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ---------------------------------------------------------------- Colour blocks
 
+    /// <summary>
+    /// Applies a rotate/flip/resize to whatever the tools currently act on: the design being added
+    /// (no undo step until it's kept; Cancel discards it all), or the whole design (with undo).
+    /// </summary>
+    private void EditTarget(Func<EmbPattern, string> change)
+    {
+        if (Placing is null)
+        {
+            Edit(change);
+            return;
+        }
+        var next = Placing.Clone();
+        var status = change(next);
+        Placing = next;
+        PlacingVersion++;
+        Status = $"Added design: {status}";
+    }
+
+    private void EditTarget(Action<EmbPattern> change, string status) =>
+        EditTarget(p => { change(p); return status; });
+
+    // ---------------------------------------------------------------- Adding a design
+
+    [RelayCommand(CanExecute = nameof(CanAddDesign))]
+    private void AddDesign()
+    {
+        var path = _dialogs.OpenPes();
+        if (path is not null) AddDesign(path);
+    }
+
+    /// <summary>
+    /// Reads another design and places it beside the current one, at the same size, ready to be
+    /// moved into position. Nothing changes until Keep.
+    /// </summary>
+    public void AddDesign(string path)
+    {
+        if (Pattern is null || IsPlacing) return;
+        try
+        {
+            var added = PesReader.Read(path);
+            if (added.Blocks.Count == 0)
+            {
+                _dialogs.Error("That file doesn't contain any stitches.");
+                return;
+            }
+
+            var (dx, dy) = Transforms.SuggestPlacement(Pattern, added, SelectedHoop.WidthMm * 10, SelectedHoop.HeightMm * 10);
+            Transforms.Translate(added, dx, dy);
+
+            SelectedBlock = null;
+            PlacingName = Path.GetFileName(path);
+            Placing = added;
+            PlacingVersion++;
+            ResetScale();
+            Status = $"Placing {PlacingName}. Drag it into position, then press Keep (or Cancel if it doesn't look right).";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PesFormatException or EndOfStreamException)
+        {
+            _dialogs.Error($"Couldn't open the design to add.\n\n{ex.Message}");
+        }
+    }
+
+    /// <summary>Moves the design being added, in 0.1 mm units. Rounded so stitch positions stay exact.</summary>
+    public void MovePlacing(double dx, double dy)
+    {
+        if (Placing is null) return;
+        dx = Math.Round(dx);
+        dy = Math.Round(dy);
+        if (dx == 0 && dy == 0) return;
+        var next = Placing.Clone();
+        Transforms.Translate(next, dx, dy);
+        Placing = next;
+        PlacingVersion++;
+    }
+
+    /// <summary>Arrow buttons and keys. Parameter "dx,dy" in 0.1 mm, e.g. "-10,0" = 1 mm left.</summary>
+    [RelayCommand(CanExecute = nameof(IsPlacing))]
+    private void Nudge(string? step)
+    {
+        if (step?.Split(',') is not [var xs, var ys] ||
+            !double.TryParse(xs, NumberStyles.Float, CultureInfo.InvariantCulture, out var dx) ||
+            !double.TryParse(ys, NumberStyles.Float, CultureInfo.InvariantCulture, out var dy))
+            return;
+        MovePlacing(dx, dy);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsPlacing))]
+    private void KeepPlacement()
+    {
+        if (Placing is not { } added) return;
+        var name = PlacingName;
+        Placing = null;
+        Edit(p =>
+        {
+            var count = Transforms.Append(p, added);
+            return $"Added {name} ({count} colour{(count == 1 ? "" : "s")}, sewn after the existing ones). Undo removes it.";
+        }, selectAfter: -1);
+        ResetScale();
+    }
+
+    [RelayCommand(CanExecute = nameof(IsPlacing))]
+    private void CancelPlacement()
+    {
+        if (Placing is null) return;
+        Placing = null;
+        ResetScale();
+        Status = $"Didn't add {PlacingName}.";
+    }
+
+    // ---------------------------------------------------------------- Colour blocks
+
     [RelayCommand(CanExecute = nameof(HasSelection))]
     private void SetColor(PaletteThreadViewModel? thread)
     {
@@ -416,7 +591,7 @@ public sealed partial class MainViewModel : ObservableObject
         Edit(p => Transforms.DeleteBlock(p, block.Index), $"Deleted colour {block.Number}.", Math.Min(block.Index, Blocks.Count - 2));
     }
 
-    [RelayCommand(CanExecute = nameof(HasPattern))]
+    [RelayCommand(CanExecute = nameof(CanEditColours))]
     private void MergeColors()
     {
         var test = Pattern!.Clone();
@@ -432,24 +607,24 @@ public sealed partial class MainViewModel : ObservableObject
     // ---------------------------------------------------------------- Whole-design transforms
 
     [RelayCommand(CanExecute = nameof(HasPattern))]
-    private void RotateLeft() => Edit(p => Transforms.Rotate(p, -90), "Rotated 90° anticlockwise.");
+    private void RotateLeft() => EditTarget(p => Transforms.Rotate(p, -90), "Rotated 90° anticlockwise.");
 
     [RelayCommand(CanExecute = nameof(HasPattern))]
-    private void RotateRight() => Edit(p => Transforms.Rotate(p, 90), "Rotated 90° clockwise.");
+    private void RotateRight() => EditTarget(p => Transforms.Rotate(p, 90), "Rotated 90° clockwise.");
 
     [RelayCommand(CanExecute = nameof(HasPattern))]
     private void RotateCustom()
     {
         if (CustomAngle is 0 or < -360 or > 360) return;
         var angle = CustomAngle;
-        Edit(p => Transforms.Rotate(p, angle), $"Rotated {angle.ToString("0.#", CultureInfo.CurrentCulture)}° clockwise.");
+        EditTarget(p => Transforms.Rotate(p, angle), $"Rotated {angle.ToString("0.#", CultureInfo.CurrentCulture)}° clockwise.");
     }
 
     [RelayCommand(CanExecute = nameof(HasPattern))]
-    private void MirrorHorizontal() => Edit(Transforms.MirrorHorizontal, "Flipped left to right.");
+    private void MirrorHorizontal() => EditTarget(Transforms.MirrorHorizontal, "Flipped left to right.");
 
     [RelayCommand(CanExecute = nameof(HasPattern))]
-    private void MirrorVertical() => Edit(Transforms.MirrorVertical, "Flipped top to bottom.");
+    private void MirrorVertical() => EditTarget(Transforms.MirrorVertical, "Flipped top to bottom.");
 
     [RelayCommand(CanExecute = nameof(HasPattern))]
     private void ApplyScale()
@@ -476,7 +651,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         var (sx, sy) = (ScaleX / 100, ScaleY / 100);
         var label = $"Resized to {ScaleX:0.#}% × {ScaleY:0.#}%";
-        Edit(p =>
+        EditTarget(p =>
         {
             var before = p.TotalSewnStitches;
             Transforms.Scale(p, sx, sy);
@@ -487,7 +662,7 @@ public sealed partial class MainViewModel : ObservableObject
                     StitchOptimizer.RemoveShortStitches(p);
                     break;
                 case ShrinkOption.ThinOut:
-                    StitchOptimizer.ThinDenseAreas(p, StitchOptimizer.KeepRatioToRestoreDensity(p));
+                    StitchOptimizer.RestoreOriginalDensity(p);
                     StitchOptimizer.RemoveShortStitches(p);
                     break;
             }

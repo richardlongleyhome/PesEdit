@@ -3,6 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnMainWindowClose">
     <Application.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowIf" />
+
         <!-- Larger-than-default text and buttons, for easy reading. -->
         <Style x:Key="ToolButton" TargetType="Button">
             <Setter Property="Padding" Value="12,6" />

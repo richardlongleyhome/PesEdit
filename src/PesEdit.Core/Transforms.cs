@@ -19,17 +19,25 @@ public static class Transforms
         Apply(pattern, (x, y) => (c.CenterX + (x - c.CenterX) * scaleX, c.CenterY + (y - c.CenterY) * scaleY));
 
         // Track the total change since the design was opened. Rows get closer (denser) as the design shrinks.
-        pattern.ScaleFromOriginalX *= scaleX;
-        pattern.ScaleFromOriginalY *= scaleY;
-        pattern.DensityFromOriginal /= Math.Sqrt(scaleX * scaleY);
+        foreach (var block in pattern.Blocks)
+        {
+            block.ScaleFromOriginalX *= scaleX;
+            block.ScaleFromOriginalY *= scaleY;
+            block.DensityFromOriginal /= Math.Sqrt(scaleX * scaleY);
+        }
     }
 
     /// <summary>
-    /// The size relative to the original that a resize would produce, per axis.
+    /// The size relative to the original that a resize would produce, per axis (the smallest part,
+    /// if the design was combined from parts of different sizes).
     /// Used to decide whether to warn, based on the total change rather than this step alone.
     /// </summary>
     public static (double X, double Y) ScaleAfter(EmbPattern pattern, double scaleX, double scaleY) =>
         (pattern.ScaleFromOriginalX * scaleX, pattern.ScaleFromOriginalY * scaleY);
+
+    /// <summary>As <see cref="ScaleAfter"/>, for the largest part.</summary>
+    public static (double X, double Y) LargestScaleAfter(EmbPattern pattern, double scaleX, double scaleY) =>
+        pattern.LargestScaleFromOriginal is var (x, y) ? (x * scaleX, y * scaleY) : default;
 
     /// <summary>Rotates clockwise (as seen on screen) by the given angle in degrees.</summary>
     public static void Rotate(EmbPattern pattern, double degrees)
@@ -56,14 +64,17 @@ public static class Transforms
         // Keep the size-from-original tracking pointing the right way: a quarter turn swaps width and
         // height; at other angles, uneven scaling can't be separated, so use the average.
         var quarterTurns = Math.Abs(degrees % 180);
-        if (quarterTurns == 90)
+        foreach (var block in pattern.Blocks)
         {
-            (pattern.ScaleFromOriginalX, pattern.ScaleFromOriginalY) = (pattern.ScaleFromOriginalY, pattern.ScaleFromOriginalX);
-        }
-        else if (quarterTurns != 0)
-        {
-            var mean = Math.Sqrt(pattern.ScaleFromOriginalX * pattern.ScaleFromOriginalY);
-            pattern.ScaleFromOriginalX = pattern.ScaleFromOriginalY = mean;
+            if (quarterTurns == 90)
+            {
+                (block.ScaleFromOriginalX, block.ScaleFromOriginalY) = (block.ScaleFromOriginalY, block.ScaleFromOriginalX);
+            }
+            else if (quarterTurns != 0)
+            {
+                var mean = Math.Sqrt(block.ScaleFromOriginalX * block.ScaleFromOriginalY);
+                block.ScaleFromOriginalX = block.ScaleFromOriginalY = mean;
+            }
         }
     }
 
@@ -115,14 +126,67 @@ public static class Transforms
             if (pattern.Blocks[i].PecColorIndex != pattern.Blocks[i - 1].PecColorIndex) continue;
 
             var next = pattern.Blocks[i];
+            var prev = pattern.Blocks[i - 1];
             // The first stitch of the later block becomes a trimmed jump, so the needle travels rather than sews.
             if (next.Stitches.Count > 0)
                 next.Stitches[0] = next.Stitches[0] with { Flags = StitchFlags.Jump | StitchFlags.Trim };
-            pattern.Blocks[i - 1].Stitches.AddRange(next.Stitches);
+
+            // Parts of a combined design may have been resized differently. Keep the tracking of
+            // whichever block has more stitches, as it describes most of the merged block.
+            if (next.SewnStitchCount > prev.SewnStitchCount)
+            {
+                prev.ScaleFromOriginalX = next.ScaleFromOriginalX;
+                prev.ScaleFromOriginalY = next.ScaleFromOriginalY;
+                prev.DensityFromOriginal = next.DensityFromOriginal;
+            }
+            prev.Stitches.AddRange(next.Stitches);
             pattern.Blocks.RemoveAt(i);
             removed++;
         }
         return removed;
+    }
+
+    // ---------------------------------------------------------------- Combining designs
+
+    /// <summary>Gap left between a design and one added beside it (5 mm).</summary>
+    public const double CombineGap = 50;
+
+    /// <summary>
+    /// Where to put a design being added, as an offset to apply to it: beside the existing design
+    /// (right) or under it, whichever gives a combined design that suits the hoop better.
+    /// Offsets are whole units (0.1 mm) so stitch positions stay exact.
+    /// </summary>
+    public static (double Dx, double Dy) SuggestPlacement(EmbPattern existing, EmbPattern added, double hoopWidth, double hoopHeight)
+    {
+        var a = existing.GetBounds();
+        var b = added.GetBounds();
+
+        // To the right, centred vertically.
+        var right = (Dx: a.Right + CombineGap - b.Left, Dy: a.CenterY - b.CenterY);
+        // Below, centred horizontally.
+        var below = (Dx: a.CenterX - b.CenterX, Dy: a.Bottom + CombineGap - b.Top);
+
+        // How much of the hoop the combined design would fill in its tightest direction (lower is better).
+        double Fill((double Dx, double Dy) o)
+        {
+            var w = Math.Max(a.Right, b.Right + o.Dx) - Math.Min(a.Left, b.Left + o.Dx);
+            var h = Math.Max(a.Bottom, b.Bottom + o.Dy) - Math.Min(a.Top, b.Top + o.Dy);
+            return Math.Max(w / hoopWidth, h / hoopHeight);
+        }
+
+        var best = Fill(below) < Fill(right) - 1e-9 ? below : right;
+        return (Math.Round(best.Dx), Math.Round(best.Dy));
+    }
+
+    /// <summary>
+    /// Adds copies of another design's colour blocks to the end of the sewing order, keeping
+    /// their positions. Returns the number of colours added.
+    /// </summary>
+    public static int Append(EmbPattern target, EmbPattern added)
+    {
+        foreach (var block in added.Blocks)
+            target.Blocks.Add(block.Clone());
+        return added.Blocks.Count;
     }
 
     private static void Apply(EmbPattern pattern, Func<double, double, (double X, double Y)> map)

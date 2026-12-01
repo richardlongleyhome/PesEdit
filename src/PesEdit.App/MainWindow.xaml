@@ -9,7 +9,8 @@
         FontSize="15"
         WindowStartupLocation="CenterScreen"
         AllowDrop="True" Drop="OnDrop" DragOver="OnDragOver"
-        Closing="OnClosing">
+        Closing="OnClosing"
+        PreviewKeyDown="OnPreviewKeyDown">
 
     <Window.InputBindings>
         <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenCommand}" />
@@ -26,6 +27,8 @@
                 <Button Style="{StaticResource ToolButton}" Command="{Binding OpenCommand}" ToolTip="Open a design (Ctrl+O)">📂 Open</Button>
                 <Button Style="{StaticResource ToolButton}" Command="{Binding SaveCommand}" ToolTip="Save (Ctrl+S). The first time you save over a file, the original is kept as a copy.">💾 Save</Button>
                 <Button Style="{StaticResource ToolButton}" Command="{Binding SaveAsCommand}" ToolTip="Save as a new file (Ctrl+Shift+S)">Save as…</Button>
+                <Button Style="{StaticResource ToolButton}" Command="{Binding AddDesignCommand}"
+                        ToolTip="Add another design to this one. It's placed beside it at the same size, ready to move into position.">➕ Add design…</Button>
                 <Separator Margin="6,0,12,0" />
                 <Button Style="{StaticResource ToolButton}" Command="{Binding UndoCommand}" ToolTip="Undo (Ctrl+Z)">↶ Undo</Button>
                 <Button Style="{StaticResource ToolButton}" Command="{Binding RedoCommand}" ToolTip="Redo (Ctrl+Y)">↷ Redo</Button>
@@ -71,6 +74,41 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,4,14,14">
                 <StackPanel IsEnabled="{Binding HasPattern}">
 
+                    <!-- Placing an added design -->
+                    <Border Visibility="{Binding IsPlacing, Converter={StaticResource ShowIf}}"
+                            Background="#EAF2FC" BorderBrush="#1E6FD9" BorderThickness="1" CornerRadius="6" Padding="12,4,12,10" Margin="0,10,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionHeader}" Margin="0,6,0,4" TextWrapping="Wrap">
+                                <Run Text="Adding:" />
+                                <Run Text="{Binding PlacingName, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8"
+                                       Text="Drag the new design (in the blue frame) to where you want it, or use the arrows. Arrow keys work too; hold Shift for small steps. Rotate, flip and resize below now change the new design only." />
+                            <Grid HorizontalAlignment="Left" Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition />
+                                    <RowDefinition />
+                                </Grid.RowDefinitions>
+                                <Button Grid.Column="1" Style="{StaticResource PanelButton}" Command="{Binding NudgeCommand}" CommandParameter="0,-10" ToolTip="Move up 1 mm">▲</Button>
+                                <Button Grid.Row="1" Style="{StaticResource PanelButton}" Command="{Binding NudgeCommand}" CommandParameter="-10,0" ToolTip="Move left 1 mm">◀</Button>
+                                <Button Grid.Row="1" Grid.Column="1" Style="{StaticResource PanelButton}" Command="{Binding NudgeCommand}" CommandParameter="0,10" ToolTip="Move down 1 mm">▼</Button>
+                                <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource PanelButton}" Command="{Binding NudgeCommand}" CommandParameter="10,0" ToolTip="Move right 1 mm">▶</Button>
+                            </Grid>
+                            <WrapPanel>
+                                <Button Style="{StaticResource PanelButton}" Command="{Binding KeepPlacementCommand}" FontWeight="SemiBold"
+                                        ToolTip="Add it to the design. Its colours are sewn after the existing ones. You can still undo.">✔ Keep</Button>
+                                <Button Style="{StaticResource PanelButton}" Command="{Binding CancelPlacementCommand}"
+                                        ToolTip="Don't add it. The design goes back to how it was.">✕ Cancel</Button>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel IsEnabled="{Binding IsNotPlacing}">
                     <!-- Colours -->
                     <TextBlock Style="{StaticResource SectionHeader}" Text="Colours (in sewing order)" />
                     <ListBox ItemsSource="{Binding Blocks}" SelectedItem="{Binding SelectedBlock}" MaxHeight="300"
@@ -155,9 +193,10 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    </StackPanel>
 
                     <!-- Rotate / mirror -->
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="Rotate and flip" />
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="{Binding RotateHeader}" />
                     <WrapPanel>
                         <Button Style="{StaticResource PanelButton}" Command="{Binding RotateLeftCommand}" ToolTip="Rotate 90° anticlockwise">⟲ 90°</Button>
                         <Button Style="{StaticResource PanelButton}" Command="{Binding RotateRightCommand}" ToolTip="Rotate 90° clockwise">⟳ 90°</Button>
@@ -172,7 +211,7 @@
                     </StackPanel>
 
                     <!-- Resize -->
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="Resize" />
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="{Binding ResizeHeader}" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -207,7 +246,9 @@
                                    ShowJumps="{Binding ShowJumps}"
                                    HoopWidthMm="{Binding SelectedHoop.WidthMm}"
                                    HoopHeightMm="{Binding SelectedHoop.HeightMm}"
-                                   FabricColor="{Binding SelectedFabric.Color}" />
+                                   FabricColor="{Binding SelectedFabric.Color}"
+                                   Overlay="{Binding Placing}"
+                                   OverlayVersion="{Binding PlacingVersion}" />
             <TextBlock Text="Open a .pes design, or drag one here"
                        FontSize="20" Foreground="#888" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                 <TextBlock.Style>

@@ -20,6 +20,15 @@ public sealed class StitchCanvas : FrameworkElement
     public static readonly DependencyProperty HoopWidthMmProperty = Register(nameof(HoopWidthMm), typeof(double), 100.0, rebuild: false, refit: true);
     public static readonly DependencyProperty HoopHeightMmProperty = Register(nameof(HoopHeightMm), typeof(double), 100.0, rebuild: false, refit: true);
     public static readonly DependencyProperty FabricColorProperty = Register(nameof(FabricColor), typeof(Color), Color.FromRgb(0xF7, 0xF4, 0xEE), rebuild: false);
+    public static readonly DependencyProperty OverlayProperty = Register(nameof(Overlay), typeof(EmbPattern), null, rebuild: true);
+    public static readonly DependencyProperty OverlayVersionProperty = Register(nameof(OverlayVersion), typeof(int), 0, rebuild: true);
+
+    /// <summary>A design being added: drawn in full colour over the faded design, and draggable.</summary>
+    public EmbPattern? Overlay { get => (EmbPattern?)GetValue(OverlayProperty); set => SetValue(OverlayProperty, value); }
+    public int OverlayVersion { get => (int)GetValue(OverlayVersionProperty); set => SetValue(OverlayVersionProperty, value); }
+
+    /// <summary>Raised when the user finishes dragging the overlay, with the move in design units (0.1 mm).</summary>
+    public event Action<Vector>? OverlayDragged;
 
     public EmbPattern? Pattern { get => (EmbPattern?)GetValue(PatternProperty); set => SetValue(PatternProperty, value); }
     public int Version { get => (int)GetValue(VersionProperty); set => SetValue(VersionProperty, value); }
@@ -36,7 +45,16 @@ public sealed class StitchCanvas : FrameworkElement
     private static readonly Brush GridOnLight = Frozen(new SolidColorBrush(Color.FromArgb(0x30, 0x5A, 0x6E, 0x8C)));
     private static readonly Brush GridOnDark = Frozen(new SolidColorBrush(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)));
 
+    private static readonly Pen OverlayFramePen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(0x1E, 0x6F, 0xD9)), 1.5)
+    {
+        DashStyle = new DashStyle([4, 3], 0),
+    });
+
     private List<(int ColorIndex, Geometry Sewn, Geometry Jumps)> _blocks = [];
+    private List<(int ColorIndex, Geometry Sewn, Geometry Jumps)> _overlayBlocks = [];
+
+    /// <summary>The overlay's extent, relative to the drawing centre.</summary>
+    private Rect _overlayRect = Rect.Empty;
 
     // View: screen = (design - centre) * _zoom + viewport centre + _pan
     private double _zoom = 1;
@@ -44,6 +62,10 @@ public sealed class StitchCanvas : FrameworkElement
     private Point? _dragStart;
     private Vector _panAtDragStart;
     private bool _needsFit = true;
+
+    // Dragging the overlay: how far it has moved (design units) since the mouse went down.
+    private bool _draggingOverlay;
+    private Vector _overlayDrag;
 
     public StitchCanvas()
     {
@@ -96,38 +118,90 @@ public sealed class StitchCanvas : FrameworkElement
         }
         dc.DrawRoundedRectangle(null, new Pen(HoopPen.Brush, HoopPen.Thickness / _zoom), hoop, 40, 40);
 
-        if (_blocks.Count > 0)
+        // Thread is roughly 0.4 mm wide; never thinner than one screen pixel.
+        var threadWidth = Math.Max(4, 1.2 / _zoom);
+        var jumpPen = new Pen(new SolidColorBrush(Color.FromArgb(0x90, 0x80, 0x80, 0x80)), 1 / _zoom)
         {
-            // Thread is roughly 0.4 mm wide; never thinner than one screen pixel.
-            var threadWidth = Math.Max(4, 1.2 / _zoom);
-            var jumpPen = new Pen(new SolidColorBrush(Color.FromArgb(0x90, 0x80, 0x80, 0x80)), 1 / _zoom)
-            {
-                DashStyle = new DashStyle([4, 4], 0),
-            };
+            DashStyle = new DashStyle([4, 4], 0),
+        };
+        var placing = _overlayBlocks.Count > 0;
 
-            for (var i = 0; i < _blocks.Count; i++)
+        for (var i = 0; i < _blocks.Count; i++)
+        {
+            var (colorIndex, sewn, jumps) = _blocks[i];
+            // While a design is being added, the existing design is faded so the new one stands out.
+            var faded = placing || (SelectedIndex >= 0 && SelectedIndex != i);
+            DrawBlock(colorIndex, sewn, jumps, faded);
+        }
+
+        if (placing)
+        {
+            dc.PushTransform(new TranslateTransform(_overlayDrag.X, _overlayDrag.Y));
+            foreach (var (colorIndex, sewn, jumps) in _overlayBlocks)
+                DrawBlock(colorIndex, sewn, jumps, faded: false);
+            var frame = _overlayRect;
+            frame.Inflate(15, 15);
+            dc.DrawRectangle(null, new Pen(OverlayFramePen.Brush, OverlayFramePen.Thickness / _zoom)
             {
-                var (colorIndex, sewn, jumps) = _blocks[i];
-                var faded = SelectedIndex >= 0 && SelectedIndex != i;
-                var brush = faded ? FadedBrush(colorIndex) : ThreadBrushes.For(colorIndex);
-                var pen = new Pen(brush, threadWidth) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
-                dc.DrawGeometry(null, pen, sewn);
-                if (ShowJumps) dc.DrawGeometry(null, jumpPen, jumps);
-            }
+                DashStyle = OverlayFramePen.DashStyle,
+            }, frame);
+            dc.Pop();
         }
 
         dc.Pop();
+
+        void DrawBlock(int colorIndex, Geometry sewn, Geometry jumps, bool faded)
+        {
+            var brush = faded ? FadedBrush(colorIndex) : ThreadBrushes.For(colorIndex);
+            var pen = new Pen(brush, threadWidth) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+            dc.DrawGeometry(null, pen, sewn);
+            if (ShowJumps) dc.DrawGeometry(null, jumpPen, jumps);
+        }
     }
 
-    /// <summary>Builds one geometry per colour, already centred on the origin (the hoop centre).</summary>
+    /// <summary>
+    /// Builds one geometry per colour, centred on the origin (the hoop centre). With an overlay,
+    /// the centre is the middle of both designs, as the machine centres the combined design.
+    /// </summary>
     private void Rebuild()
     {
         _blocks = [];
-        if (Pattern is not { } pattern) { InvalidateVisual(); return; }
+        _overlayBlocks = [];
+        _overlayRect = Rect.Empty;
+        _overlayDrag = default;
+        if (Pattern is not { } pattern)
+        {
+            InvalidateVisual();
+            return;
+        }
 
         var b = pattern.GetBounds();
-        var cx = b.CenterX;
-        var cy = b.CenterY;
+        var overlay = Overlay;
+        if (overlay is not null)
+        {
+            var o = overlay.GetBounds();
+            b = new Bounds(Math.Min(b.Left, o.Left), Math.Min(b.Top, o.Top), Math.Max(b.Right, o.Right), Math.Max(b.Bottom, o.Bottom));
+        }
+        // Always centred in the hoop, as the machine does, so the hoop check on screen is true.
+        // (Moving an added design shifts both designs by half the move to stay centred.)
+        var centre = new Point(b.CenterX, b.CenterY);
+
+        _blocks = BuildGeometry(pattern, centre);
+        if (overlay is not null)
+        {
+            _overlayBlocks = BuildGeometry(overlay, centre);
+            var o = overlay.GetBounds();
+            _overlayRect = new Rect(o.Left - centre.X, o.Top - centre.Y, o.Width, o.Height);
+        }
+
+        InvalidateVisual();
+    }
+
+    private static List<(int ColorIndex, Geometry Sewn, Geometry Jumps)> BuildGeometry(EmbPattern pattern, Point centre)
+    {
+        var result = new List<(int, Geometry, Geometry)>();
+        var cx = centre.X;
+        var cy = centre.Y;
 
         foreach (var block in pattern.Blocks)
         {
@@ -160,10 +234,9 @@ public sealed class StitchCanvas : FrameworkElement
             }
             sewn.Freeze();
             jumps.Freeze();
-            _blocks.Add((block.PecColorIndex, sewn, jumps));
+            result.Add((block.PecColorIndex, sewn, jumps));
         }
-
-        InvalidateVisual();
+        return result;
     }
 
     // ---------------------------------------------------------------- Mouse
@@ -190,24 +263,57 @@ public sealed class StitchCanvas : FrameworkElement
     {
         Focus();
         if (e.ClickCount == 2) { FitToHoop(); return; }
-        _dragStart = e.GetPosition(this);
+        var position = e.GetPosition(this);
+        _dragStart = position;
         _panAtDragStart = _pan;
+        // Grabbing the design being added moves it; anywhere else moves the view.
+        _draggingOverlay = IsOverOverlay(position);
+        _overlayDrag = default;
         CaptureMouse();
-        Cursor = Cursors.SizeAll;
+        Cursor = _draggingOverlay ? Cursors.Hand : Cursors.SizeAll;
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
-        if (_dragStart is not { } start || !IsMouseCaptured) return;
-        _pan = _panAtDragStart + (e.GetPosition(this) - start);
+        var position = e.GetPosition(this);
+        if (_dragStart is not { } start || !IsMouseCaptured)
+        {
+            Cursor = IsOverOverlay(position) ? Cursors.Hand : null;
+            return;
+        }
+        if (_draggingOverlay)
+            _overlayDrag = (position - start) / _zoom;
+        else
+            _pan = _panAtDragStart + (position - start);
         InvalidateVisual();
     }
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
+        var moved = _overlayDrag;
+        var wasDraggingOverlay = _draggingOverlay;
         _dragStart = null;
+        _draggingOverlay = false;
         ReleaseMouseCapture();
         Cursor = null;
+        if (wasDraggingOverlay && moved.Length >= 0.5)
+            OverlayDragged?.Invoke(moved); // the view model moves the design, which rebuilds and clears the drag offset
+        else
+        {
+            _overlayDrag = default;
+            InvalidateVisual();
+        }
+    }
+
+    /// <summary>Whether a screen point is on the design being added (within its frame).</summary>
+    private bool IsOverOverlay(Point screen)
+    {
+        if (_overlayRect.IsEmpty) return false;
+        var centre = new Point(ActualWidth / 2 + _pan.X, ActualHeight / 2 + _pan.Y);
+        var design = new Point((screen.X - centre.X) / _zoom, (screen.Y - centre.Y) / _zoom);
+        var frame = _overlayRect;
+        frame.Inflate(30, 30); // 3 mm grace, so thin designs are easy to grab
+        return frame.Contains(design);
     }
 
     // ---------------------------------------------------------------- Helpers
@@ -228,7 +334,9 @@ public sealed class StitchCanvas : FrameworkElement
         {
             var canvas = (StitchCanvas)d;
             if (rebuild) canvas.Rebuild();
-            if (refit || (name == nameof(Pattern) && e.OldValue is null)) canvas.FitToHoop();
+            // Refit when a design is first shown, and when a design to add appears (it may be outside the view).
+            if (refit || (name is nameof(Pattern) or nameof(Overlay) && e.OldValue is null && e.NewValue is not null))
+                canvas.FitToHoop();
             canvas.InvalidateVisual();
         }));
 }

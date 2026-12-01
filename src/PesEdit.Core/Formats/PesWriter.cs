@@ -71,7 +71,12 @@ public static class PesWriter
         WriteUInt24(w, 0); // length, filled in below
         w.Write(new byte[] { 0x31, 0xFF, 0xF0 });
         // Keep the values from the original file (PE-Design puts the hoop size here); otherwise the design size.
-        var (sizeW, sizeH) = pattern.PecSizeFields ?? ((short)Math.Round(bounds.Width), (short)Math.Round(bounds.Height));
+        // If the design has since grown past those values (enlarged, or another design added), use the design size.
+        var designW = (short)Math.Round(bounds.Width);
+        var designH = (short)Math.Round(bounds.Height);
+        var (sizeW, sizeH) = pattern.PecSizeFields is var (fw, fh) && fw >= designW - 1 && fh >= designH - 1
+            ? (fw, fh)
+            : (designW, designH);
         w.Write(sizeW);
         w.Write(sizeH);
         w.Write((short)0x1E0);
