@@ -21,6 +21,7 @@ public sealed class Settings
 {
     public string HoopName { get; set; } = Hoop.All[0].Name;
     public bool ShowJumps { get; set; }
+    public string FabricName { get; set; } = Fabric.All[0].Name;
     public string? LastFolder { get; set; }
 
     /// <summary>Tests point this elsewhere so they never touch the real settings file.</summary>

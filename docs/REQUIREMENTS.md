@@ -17,7 +17,7 @@ Status key: **Done** · **Needs testing** · **Planned** (later phase)
 | # | Requirement | Status | Notes |
 |---|---|---|---|
 | 1.1 | Open `.pes` files | Done | Any PES version: reads the PEC section, which all versions contain. Also opens by drag-and-drop or command-line path. |
-| 1.2 | Show the stitches on screen | Done | Drawn in thread colours, centred in the chosen hoop, with a 10 mm grid. Zoom (wheel or buttons), pan (drag), fit (double-click). Jumps can be shown as dashed lines. |
+| 1.2 | Show the stitches on screen | Done | Drawn in thread colours, centred in the chosen hoop, with a 10 mm grid. Zoom (wheel or buttons), pan (drag), fit (double-click). Jumps can be shown as dashed lines. Fabric colour (10 presets, remembered) to preview thread on different backgrounds. |
 | 1.3 | List the colour changes | Done | Sewing order, thread name, Brother palette number, stitch count. Selecting a colour highlights it on the design. |
 | 1.4 | Change thread colours | Done | Choose from the Brother thread colours the machine uses, shown with the **Brother thread numbers the machine displays** (e.g. 800 Red). Find a thread by number or name. All 61 thread numbers are confirmed. The 3 appliqué markers aren't offered as colours, but designs that use them are labelled and kept intact. |
 | 1.5 | Resize the design | Done | Width/height percent, optional fixed proportions, shows the new size in mm and as a percentage of the original. Limits are judged against the **original** size, so several small resizes add up. |
@@ -57,7 +57,7 @@ These weren't specified. Each can be revisited.
 
 ## Candidate improvements
 
-- Adjustable preview background (white thread is hard to see on the cream fabric colour)
+- ~~Adjustable preview background~~ Done: fabric colour choice in the toolbar
 - Show the actual PE-Design thread colours (from the PES section) when available, not just the nearest Brother colour
 - Move the design within the hoop (currently always centred)
 - Print a colour/thread worksheet

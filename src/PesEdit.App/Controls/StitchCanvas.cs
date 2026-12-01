@@ -19,6 +19,7 @@ public sealed class StitchCanvas : FrameworkElement
     public static readonly DependencyProperty ShowJumpsProperty = Register(nameof(ShowJumps), typeof(bool), false, rebuild: false);
     public static readonly DependencyProperty HoopWidthMmProperty = Register(nameof(HoopWidthMm), typeof(double), 100.0, rebuild: false, refit: true);
     public static readonly DependencyProperty HoopHeightMmProperty = Register(nameof(HoopHeightMm), typeof(double), 100.0, rebuild: false, refit: true);
+    public static readonly DependencyProperty FabricColorProperty = Register(nameof(FabricColor), typeof(Color), Color.FromRgb(0xF7, 0xF4, 0xEE), rebuild: false);
 
     public EmbPattern? Pattern { get => (EmbPattern?)GetValue(PatternProperty); set => SetValue(PatternProperty, value); }
     public int Version { get => (int)GetValue(VersionProperty); set => SetValue(VersionProperty, value); }
@@ -27,10 +28,13 @@ public sealed class StitchCanvas : FrameworkElement
     public double HoopWidthMm { get => (double)GetValue(HoopWidthMmProperty); set => SetValue(HoopWidthMmProperty, value); }
     public double HoopHeightMm { get => (double)GetValue(HoopHeightMmProperty); set => SetValue(HoopHeightMmProperty, value); }
 
-    private static readonly Brush Fabric = Frozen(new SolidColorBrush(Color.FromRgb(0xF7, 0xF4, 0xEE)));
+    /// <summary>Colour of the fabric inside the hoop.</summary>
+    public Color FabricColor { get => (Color)GetValue(FabricColorProperty); set => SetValue(FabricColorProperty, value); }
+
     private static readonly Brush Backdrop = Frozen(new SolidColorBrush(Color.FromRgb(0xD9, 0xD6, 0xD0)));
     private static readonly Pen HoopPen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(0x5A, 0x6E, 0x8C)), 1.5));
-    private static readonly Pen GridPen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(0x30, 0x5A, 0x6E, 0x8C)), 1));
+    private static readonly Brush GridOnLight = Frozen(new SolidColorBrush(Color.FromArgb(0x30, 0x5A, 0x6E, 0x8C)));
+    private static readonly Brush GridOnDark = Frozen(new SolidColorBrush(Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF)));
 
     private List<(int ColorIndex, Geometry Sewn, Geometry Jumps)> _blocks = [];
 
@@ -74,9 +78,12 @@ public sealed class StitchCanvas : FrameworkElement
         dc.PushTransform(new MatrixTransform(_zoom, 0, 0, _zoom, centre.X, centre.Y));
 
         var hoop = new Rect(-hw / 2, -hh / 2, hw, hh);
-        dc.DrawRoundedRectangle(Fabric, null, hoop, 40, 40);
+        var fabric = FabricColor;
+        dc.DrawRoundedRectangle(new SolidColorBrush(fabric), null, hoop, 40, 40);
 
-        var gridPen = new Pen(GridPen.Brush, 1 / _zoom);
+        // Grid lines: faint dark lines on light fabric, faint light lines on dark fabric.
+        var isDark = 0.299 * fabric.R + 0.587 * fabric.G + 0.114 * fabric.B < 128;
+        var gridPen = new Pen(isDark ? GridOnDark : GridOnLight, 1 / _zoom);
         for (var x = 0.0; x <= hw / 2; x += 100)
         {
             dc.DrawLine(gridPen, new Point(x, hoop.Top), new Point(x, hoop.Bottom));

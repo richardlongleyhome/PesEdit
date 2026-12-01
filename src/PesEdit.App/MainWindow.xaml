@@ -36,6 +36,19 @@
                 <Separator Margin="6,0,12,0" />
                 <TextBlock Text="Hoop:" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <ComboBox ItemsSource="{Binding Hoops}" SelectedItem="{Binding SelectedHoop}" MinWidth="200" VerticalContentAlignment="Center" />
+                <TextBlock Text="Fabric:" VerticalAlignment="Center" Margin="14,0,6,0" />
+                <ComboBox ItemsSource="{Binding Fabrics}" SelectedItem="{Binding SelectedFabric}" MinWidth="140" VerticalContentAlignment="Center"
+                          ToolTip="Preview background: see how the thread colours look on your fabric">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="18" Height="18" CornerRadius="3" Background="{Binding Brush}" BorderBrush="#888" BorderThickness="1"
+                                        Margin="0,0,8,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
                 <CheckBox Content="Show jumps" IsChecked="{Binding ShowJumps}" VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="14,0,0,0"
                           ToolTip="Show where the needle moves without sewing (dashed lines)" />
             </WrapPanel>
@@ -193,7 +206,8 @@
                                    SelectedIndex="{Binding SelectedBlockIndex, Mode=OneWay}"
                                    ShowJumps="{Binding ShowJumps}"
                                    HoopWidthMm="{Binding SelectedHoop.WidthMm}"
-                                   HoopHeightMm="{Binding SelectedHoop.HeightMm}" />
+                                   HoopHeightMm="{Binding SelectedHoop.HeightMm}"
+                                   FabricColor="{Binding SelectedFabric.Color}" />
             <TextBlock Text="Open a .pes design, or drag one here"
                        FontSize="20" Foreground="#888" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                 <TextBlock.Style>

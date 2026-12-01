@@ -30,6 +30,7 @@ public sealed partial class MainViewModel : ObservableObject
         _settings = settings;
         _selectedHoop = Hoop.All.FirstOrDefault(h => h.Name == settings.HoopName) ?? Hoop.All[0];
         _showJumps = settings.ShowJumps;
+        _selectedFabric = Fabric.All.FirstOrDefault(f => f.Name == settings.FabricName) ?? Fabric.All[0];
         // Appliqué markers aren't threads, so they aren't offered as colours.
         Palette = PecPalette.Threads.Where(t => !t.IsApplique).Select(t => new PaletteThreadViewModel(t)).ToList();
     }
@@ -68,6 +69,10 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool _showJumps;
 
+    /// <summary>Preview background, to see how the thread colours look on the fabric.</summary>
+    [ObservableProperty]
+    private Fabric _selectedFabric;
+
     [ObservableProperty]
     private string _status = "Open a .pes design to begin (File › Open, or drag a file onto this window).";
 
@@ -102,6 +107,7 @@ public sealed partial class MainViewModel : ObservableObject
             ? "No Brother thread in the machine's chart matches that. The machine only knows these 61 colours."
             : "";
     public IReadOnlyList<Hoop> Hoops => Hoop.All;
+    public IReadOnlyList<Fabric> Fabrics => Fabric.All;
 
     public bool HasPattern => Pattern is not null;
     public bool HasSelection => SelectedBlock is not null;
@@ -173,6 +179,12 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedHoopChanged(Hoop value)
     {
         _settings.HoopName = value.Name;
+        _settings.Save();
+    }
+
+    partial void OnSelectedFabricChanged(Fabric value)
+    {
+        _settings.FabricName = value.Name;
         _settings.Save();
     }
 
