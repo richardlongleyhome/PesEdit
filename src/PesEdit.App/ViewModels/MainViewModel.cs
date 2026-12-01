@@ -85,8 +85,21 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private double _customAngle = 45;
 
+    /// <summary>Search text for the thread palette: a thread number or part of a name.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VisiblePalette), nameof(PaletteSearchMessage))]
+    private string _paletteSearch = "";
+
     public ObservableCollection<BlockViewModel> Blocks { get; } = [];
     public IReadOnlyList<PaletteThreadViewModel> Palette { get; }
+
+    public IReadOnlyList<PaletteThreadViewModel> VisiblePalette =>
+        Palette.Where(t => t.Matches(PaletteSearch)).ToList();
+
+    public string PaletteSearchMessage =>
+        PaletteSearch.Trim().Length > 0 && VisiblePalette.Count == 0
+            ? "No Brother thread in the machine's chart matches that. The machine only knows these 61 colours."
+            : "";
     public IReadOnlyList<Hoop> Hoops => Hoop.All;
 
     public bool HasPattern => Pattern is not null;
@@ -338,7 +351,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (thread is null || SelectedBlock is not { } block) return;
         if (Pattern!.Blocks[block.Index].PecColorIndex == thread.Index) return;
-        Edit(p => Transforms.SetColor(p, block.Index, thread.Index), $"Colour {block.Number} is now {thread.Thread.Name}.");
+        Edit(p => Transforms.SetColor(p, block.Index, thread.Index), $"Colour {block.Number} is now {thread.Thread.DisplayName}.");
     }
 
     [RelayCommand(CanExecute = nameof(HasSelection))]

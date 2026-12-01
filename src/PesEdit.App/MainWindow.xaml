@@ -71,8 +71,22 @@
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding StitchCount, StringFormat={}{0:N0}}" Foreground="#666"
                                                VerticalAlignment="Center" Margin="8,0,0,0" />
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding ThreadName}" />
-                                        <TextBlock Text="{Binding ThreadNumber}" FontSize="12" Foreground="#888" />
+                                        <TextBlock>
+                                            <Run Text="{Binding ThreadNumber, Mode=OneWay}" FontWeight="SemiBold" />
+                                            <Run Text="{Binding ThreadName, Mode=OneWay}" />
+                                        </TextBlock>
+                                        <TextBlock Text="thread number not confirmed" FontSize="12" Foreground="#888">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsNumberUnconfirmed}" Value="True">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </StackPanel>
                                 </DockPanel>
                             </DataTemplate>
@@ -92,8 +106,14 @@
                     <!-- Thread palette -->
                     <TextBlock Style="{StaticResource SectionHeader}" Text="Change thread colour" />
                     <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,6"
-                               Text="Select a colour above, then choose its new thread. These are the Brother thread colours your machine knows." />
-                    <ItemsControl ItemsSource="{Binding Palette}" IsEnabled="{Binding HasSelection}">
+                               Text="Select a colour above, then choose its new thread. The numbers are the Brother thread numbers shown on the machine." />
+                    <DockPanel Margin="0,0,0,8">
+                        <TextBlock Text="Find:" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBox Text="{Binding PaletteSearch, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
+                                 ToolTip="Type a thread number (e.g. 800) or part of a colour name (e.g. blue)" />
+                    </DockPanel>
+                    <TextBlock Text="{Binding PaletteSearchMessage}" Style="{StaticResource Warning}" Margin="0,0,0,6" />
+                    <ItemsControl ItemsSource="{Binding VisiblePalette}" IsEnabled="{Binding HasSelection}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <WrapPanel />
@@ -105,8 +125,18 @@
                                         Command="{Binding DataContext.SetColorCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                         CommandParameter="{Binding}">
                                     <Border Background="{Binding Swatch}" Width="30" Height="24" CornerRadius="3" BorderBrush="#888" BorderThickness="1">
-                                        <TextBlock Text="{Binding Index}" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Foreground="#555" Background="#CCFFFFFF" Padding="2,0" />
+                                        <TextBlock Text="{Binding Label}" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Foreground="#333" Background="#CCFFFFFF" Padding="2,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <Trigger Property="Text" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                     </Border>
                                 </Button>
                             </DataTemplate>

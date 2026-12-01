@@ -62,7 +62,7 @@ saved file as stitches rather than editable shapes. To protect originals:
 
 Other details:
 
-- **Thread colours** use the machine's 64-colour Brother chart, so the names match the machine's screen. Screen colours are approximate.
+- **Thread colours:** a .pes file stores a position (1–64) in Brother's fixed colour chart, and the machine shows the matching Brother thread number (e.g. 800 Red). The app shows those numbers. The table is in `Model/PecPalette.cs`, with its sources; two numbers are still to be confirmed on the machine. Screen colours are approximate.
 - **The writer follows PE-Design's encoding**: per-axis short/long stitch records, a zero-length jump after each colour change, spaces in the header, and the original file's size fields (PE-Design writes the hoop size there) and coordinates. An unedited design re-saves with byte-identical stitch data.
 - **Each colour block starts with a jump.** If an edit leaves a block starting with a sewn stitch, a trimmed jump is added, so reordering or deleting colours can't leave a long sewn stitch across the design.
 - **Resizing** moves stitches but doesn't recalculate fill density, so going more than about 20% bigger or smaller gives a warning.
