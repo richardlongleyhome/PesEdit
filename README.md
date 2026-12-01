@@ -55,8 +55,9 @@ A `.pes` file has two parts:
 the machine needs. The PE-Design object data isn't written, so if PE-Design is used again later, it treats a
 saved file as stitches rather than editable shapes. To protect originals:
 
-- The first time you save over a file, the original is kept alongside it as `<name> (original).pes`.
-- "Save as" suggests `<name> (edited).pes`.
+- The first time you save over a file you already had, the original is kept alongside it as `<name> (original).pes`.
+  Files PesEdit itself created during the session (e.g. with "Save as") aren't originals, so they're overwritten without a backup.
+- "Save as" opens in the original's folder and suggests `<name> (edited).pes`.
 - Files are written to a temporary file first, so a failed save never damages a design.
 
 Other details:

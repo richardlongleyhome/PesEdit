@@ -23,7 +23,10 @@ public sealed class Settings
     public bool ShowJumps { get; set; }
     public string? LastFolder { get; set; }
 
-    private static string FilePath => Path.Combine(
+    /// <summary>Tests point this elsewhere so they never touch the real settings file.</summary>
+    internal static string? FilePathOverride { get; set; }
+
+    private static string FilePath => FilePathOverride ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PesEdit", "settings.json");
 
     public static Settings Load()

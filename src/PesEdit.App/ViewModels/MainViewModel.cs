@@ -18,6 +18,12 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly Stack<EmbPattern> _undo = new();
     private readonly Stack<EmbPattern> _redo = new();
 
+    /// <summary>
+    /// Files PesEdit has written in this session. Overwriting one of these needs no backup,
+    /// because it isn't an original: the original is the file it was saved from.
+    /// </summary>
+    private readonly HashSet<string> _savedThisSession = new(StringComparer.OrdinalIgnoreCase);
+
     public MainViewModel(IDialogs dialogs, Settings settings)
     {
         _dialogs = dialogs;
@@ -223,9 +229,10 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
-            // Keep the untouched original the first time a file is overwritten.
+            // Keep the untouched original the first time a file she already had is overwritten.
+            // Files PesEdit created this session (e.g. via Save as) aren't originals, so get no backup.
             string? backup = null;
-            if (isOverwrite && File.Exists(path))
+            if (isOverwrite && File.Exists(path) && !_savedThisSession.Contains(path))
             {
                 backup = Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileNameWithoutExtension(path) + " (original).pes");
                 if (!File.Exists(backup)) File.Copy(path, backup);
@@ -234,6 +241,7 @@ public sealed partial class MainViewModel : ObservableObject
 
             Pattern.Name = Path.GetFileNameWithoutExtension(path);
             PesWriter.Write(Pattern, path);
+            _savedThisSession.Add(path);
             IsDirty = false;
             Status = backup is null
                 ? $"Saved {Path.GetFileName(path)}."
