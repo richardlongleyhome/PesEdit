@@ -75,7 +75,7 @@ These weren't specified. Each can be revisited.
 - Confirm the hoop size(s) used with the M380D.
 - More of her real `.pes` files, especially ones she saved herself in PE-Design 11 (one downloaded design has been tested so far).
 - Result of the first machine test (requirement 1.10).
-- ~~Confirm two Brother thread numbers on the machine.~~ Done: position 34 Cream Yellow = 812, position 57 Flesh Pink = 124 (same number as position 42).
+- ~~Confirm two Brother thread numbers on the machine.~~ Done: position 34 Cream Yellow = 812, position 57 = 307 Linen (not a second Flesh Pink; position 42 Flesh Pink is 124).
 
 ## Candidate improvements
 

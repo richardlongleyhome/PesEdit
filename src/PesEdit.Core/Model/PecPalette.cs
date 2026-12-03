@@ -26,7 +26,7 @@ public sealed record PecThread(int Index, string Name, byte R, byte G, byte B, s
 /// numbers come from the EZ Stitch Digitizing "Brother Country" thread chart, matched by
 /// name and RGB. Two were ambiguous in that chart and were confirmed on the user's machine (Dec 2026):
 ///   34 "Cream Yellow" = 812.
-///   57 "Flesh Pink" = 124, the same number as position 42.
+///   57 = 307 "Linen" (pyembroidery names it "Flesh Pink", a duplicate of position 42 = 124).
 /// Positions 62-64 are appliqué markers, not threads, so they have no number.
 /// </summary>
 public static class PecPalette
@@ -89,7 +89,7 @@ public static class PecPalette
         new(54, "Emerald Green", 0, 103, 62, "507"),
         new(55, "Purple", 78, 41, 144, "614"),
         new(56, "Moss Green", 47, 126, 32, "515"),
-        new(57, "Flesh Pink", 255, 204, 204, "124"),     // confirmed on the machine (same number as 42)
+        new(57, "Linen", 255, 204, 204, "307"),          // confirmed on the machine (pyembroidery calls it Flesh Pink)
         new(58, "Harvest Gold", 255, 217, 17, "206"),
         new(59, "Electric Blue", 9, 91, 166, "420"),
         new(60, "Lemon Yellow", 240, 249, 112, "202"),

@@ -22,19 +22,17 @@ public class PaletteTests
     }
 
     [Fact]
-    public void Numbers_are_three_digits_and_unique_apart_from_flesh_pink()
+    public void Numbers_are_three_digits_and_unique()
     {
         var codes = PecPalette.Threads.Select(t => t.BrotherCode).OfType<string>().ToList();
         Assert.All(codes, c => Assert.Matches("^[0-9]{3}$", c));
-
-        // Both Flesh Pinks (positions 42 and 57) are 124 on the machine; every other number is unique.
-        var duplicates = codes.GroupBy(c => c).Where(g => g.Count() > 1).Select(g => g.Key);
-        Assert.Equal(["124"], duplicates);
+        Assert.Equal(codes.Count, codes.Distinct().Count());
     }
 
     [Theory]
     [InlineData(34, "812", "Cream Yellow")]
-    [InlineData(57, "124", "Flesh Pink")]
+    [InlineData(42, "124", "Flesh Pink")]
+    [InlineData(57, "307", "Linen")]
     public void Numbers_confirmed_on_the_machine(int index, string code, string name)
     {
         Assert.Equal(code, PecPalette.Get(index).BrotherCode);
@@ -88,7 +86,10 @@ public class PaletteTests
 
     [Theory]
     [InlineData("800", new[] { 5 })]
-    [InlineData("124", new[] { 42, 57 })]        // both Flesh Pinks
+    [InlineData("124", new[] { 42 })]
+    [InlineData("307", new[] { 57 })]
+    [InlineData("flesh", new[] { 42 })]
+    [InlineData("linen", new[] { 57 })]
     [InlineData("812", new[] { 34 })]
     [InlineData("80", new[] { 5, 44, 45, 48 })]   // 800, 808, 804, 807
     [InlineData("7", new[] { 1, 4, 19, 23, 27 })] // 007, 070, 079 (leading zeros optional), 704, 707
