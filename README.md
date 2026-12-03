@@ -22,7 +22,7 @@ To make a standalone copy for another PC (no .NET install needed):
 dotnet publish src/PesEdit.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
 ```
 
-Copy `publish\PesEdit.App.exe` to the other PC.
+Copy `publish\PesEdit.exe` to the other PC.
 
 ## Projects
 
