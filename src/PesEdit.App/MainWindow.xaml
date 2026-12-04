@@ -112,7 +112,7 @@
                     <!-- Colours -->
                     <TextBlock Style="{StaticResource SectionHeader}" Text="Colours (in sewing order)" />
                     <ListBox ItemsSource="{Binding Blocks}" SelectedItem="{Binding SelectedBlock}" MaxHeight="300"
-                             HorizontalContentAlignment="Stretch"
+                             HorizontalContentAlignment="Stretch" PreviewMouseLeftButtonDown="OnColourListMouseDown"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:BlockViewModel}">
@@ -144,7 +144,7 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
                     <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,6"
-                               Text="Click a colour to highlight it on the design. Ctrl+click it again to show all colours normally." />
+                               Text="Click a colour, here or on the design, to highlight it. Click it again, or click an empty part of the design, to show all colours." />
 
                     <WrapPanel>
                         <Button Style="{StaticResource PanelButton}" Command="{Binding MoveUpCommand}" ToolTip="Sew this colour earlier">▲ Earlier</Button>

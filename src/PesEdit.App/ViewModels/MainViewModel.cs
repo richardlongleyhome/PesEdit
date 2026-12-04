@@ -154,6 +154,16 @@ public sealed partial class MainViewModel : ObservableObject
     }
     public int SelectedBlockIndex => SelectedBlock?.Index ?? -1;
 
+    /// <summary>
+    /// Selects the colour at <paramref name="index"/>, or shows all colours again if it is already
+    /// selected or the index is -1 (nothing there).
+    /// </summary>
+    public void ToggleBlock(int index)
+    {
+        if (IsPlacing) return;
+        SelectedBlock = index >= 0 && index < Blocks.Count && index != SelectedBlockIndex ? Blocks[index] : null;
+    }
+
     public string Title =>
         (FilePath is null ? "PesEdit" : $"{Path.GetFileName(FilePath)}{(IsDirty ? " *" : "")} – PesEdit");
 

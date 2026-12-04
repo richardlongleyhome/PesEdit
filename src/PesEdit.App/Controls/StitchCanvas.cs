@@ -8,8 +8,8 @@ namespace PesEdit.App.Controls;
 
 /// <summary>
 /// Draws a design in thread colours, centred in the selected hoop, with a 10 mm grid.
-/// Mouse wheel zooms, dragging pans, double-click fits the hoop to the window.
-/// The selected colour is drawn normally and the rest are faded.
+/// Mouse wheel zooms, dragging pans, double-click away from the stitches fits the hoop to the window.
+/// Clicking picks the colour under the mouse. The selected colour is drawn normally and the rest are faded.
 /// </summary>
 public sealed class StitchCanvas : FrameworkElement
 {
@@ -29,6 +29,9 @@ public sealed class StitchCanvas : FrameworkElement
 
     /// <summary>Raised when the user finishes dragging the overlay, with the move in design units (0.1 mm).</summary>
     public event Action<Vector>? OverlayDragged;
+
+    /// <summary>Raised when the user clicks without dragging, with the index of the colour clicked, or -1 for none.</summary>
+    public event Action<int>? BlockClicked;
 
     public EmbPattern? Pattern { get => (EmbPattern?)GetValue(PatternProperty); set => SetValue(PatternProperty, value); }
     public int Version { get => (int)GetValue(VersionProperty); set => SetValue(VersionProperty, value); }
@@ -262,8 +265,14 @@ public sealed class StitchCanvas : FrameworkElement
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         Focus();
-        if (e.ClickCount == 2) { FitToHoop(); return; }
         var position = e.GetPosition(this);
+        if (e.ClickCount == 2)
+        {
+            // Double-clicking stitches counts as one click (the first already picked the colour);
+            // double-clicking anywhere else fits the hoop to the window.
+            if (_overlayBlocks.Count > 0 || BlockAt(position) < 0) FitToHoop();
+            return;
+        }
         _dragStart = position;
         _panAtDragStart = _pan;
         // Grabbing the design being added moves it; anywhere else moves the view.
@@ -292,6 +301,10 @@ public sealed class StitchCanvas : FrameworkElement
     {
         var moved = _overlayDrag;
         var wasDraggingOverlay = _draggingOverlay;
+        var position = e.GetPosition(this);
+        // A click (no drag) outside the design being added picks the colour under the mouse.
+        var clicked = _dragStart is { } start && !wasDraggingOverlay && _overlayBlocks.Count == 0
+                      && (position - start).Length < 4;
         _dragStart = null;
         _draggingOverlay = false;
         ReleaseMouseCapture();
@@ -303,6 +316,23 @@ public sealed class StitchCanvas : FrameworkElement
             _overlayDrag = default;
             InvalidateVisual();
         }
+        if (clicked) BlockClicked?.Invoke(BlockAt(position));
+    }
+
+    /// <summary>
+    /// The index of the colour whose stitches are under a screen point, or -1 if none.
+    /// Later colours are sewn on top, so they are checked first.
+    /// </summary>
+    private int BlockAt(Point screen)
+    {
+        var centre = new Point(ActualWidth / 2 + _pan.X, ActualHeight / 2 + _pan.Y);
+        var design = new Point((screen.X - centre.X) / _zoom, (screen.Y - centre.Y) / _zoom);
+        // The thread width, but at least 6 screen pixels so thin lines are easy to hit.
+        var pen = new Pen(Brushes.Black, Math.Max(Math.Max(4, 1.2 / _zoom), 6 / _zoom));
+        for (var i = _blocks.Count - 1; i >= 0; i--)
+            if (_blocks[i].Sewn.StrokeContains(pen, design))
+                return i;
+        return -1;
     }
 
     /// <summary>Whether a screen point is on the design being added (within its frame).</summary>

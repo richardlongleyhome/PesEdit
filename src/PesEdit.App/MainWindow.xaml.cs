@@ -15,6 +15,18 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = _viewModel = viewModel;
         Canvas.OverlayDragged += OnOverlayDragged;
+        Canvas.BlockClicked += _viewModel.ToggleBlock;
+    }
+
+    /// <summary>Clicking the selected colour in the list again deselects it, showing all colours.</summary>
+    private void OnColourListMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        var item = ItemsControl.ContainerFromElement((ListBox)sender, (DependencyObject)e.OriginalSource) as ListBoxItem;
+        if (item is { IsSelected: true, DataContext: BlockViewModel block })
+        {
+            _viewModel.ToggleBlock(block.Index);
+            e.Handled = true;
+        }
     }
 
     private void OnZoomIn(object sender, RoutedEventArgs e) => Canvas.Zoom(1.25);
