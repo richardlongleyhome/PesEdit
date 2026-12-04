@@ -23,7 +23,7 @@
     <DockPanel>
         <!-- ===== Toolbar ===== -->
         <Border DockPanel.Dock="Top" Background="#F2F2F2" BorderBrush="#DDD" BorderThickness="0,0,0,1" Padding="8">
-            <WrapPanel>
+            <WrapPanel x:Name="Toolbar">
                 <Button Style="{StaticResource ToolButton}" Command="{Binding OpenCommand}" ToolTip="Open a design (Ctrl+O)">📂 Open</Button>
                 <Button Style="{StaticResource ToolButton}" Command="{Binding SaveCommand}" ToolTip="Save (Ctrl+S). The first time you save over a file, the original is kept as a copy.">💾 Save</Button>
                 <Button Style="{StaticResource ToolButton}" Command="{Binding SaveAsCommand}" ToolTip="Save as a new file (Ctrl+Shift+S)">Save as…</Button>
@@ -37,9 +37,13 @@
                 <Button Style="{StaticResource ToolButton}" Click="OnZoomOut" ToolTip="Zoom out">－</Button>
                 <Button Style="{StaticResource ToolButton}" Click="OnFit" ToolTip="Show the whole hoop (or double-click the design)">Fit</Button>
                 <Separator Margin="6,0,12,0" />
+                <!-- Each label is kept with its box, so they wrap together on a narrow window. -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
                 <TextBlock Text="Hoop:" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <ComboBox ItemsSource="{Binding Hoops}" SelectedItem="{Binding SelectedHoop}" MinWidth="200" VerticalContentAlignment="Center" />
-                <TextBlock Text="Fabric:" VerticalAlignment="Center" Margin="14,0,6,0" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
+                <TextBlock Text="Fabric:" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <ComboBox ItemsSource="{Binding Fabrics}" SelectedItem="{Binding SelectedFabric}" MinWidth="140" VerticalContentAlignment="Center"
                           ToolTip="Preview background: see how the thread colours look on your fabric">
                     <ComboBox.ItemTemplate>
@@ -52,7 +56,8 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <CheckBox Content="Show jumps" IsChecked="{Binding ShowJumps}" VerticalAlignment="Center" VerticalContentAlignment="Center" Margin="14,0,0,0"
+                </StackPanel>
+                <CheckBox Content="Show jumps" IsChecked="{Binding ShowJumps}" VerticalAlignment="Center" VerticalContentAlignment="Center"
                           ToolTip="Show where the needle moves without sewing (dashed lines)" />
             </WrapPanel>
         </Border>
@@ -113,6 +118,7 @@
                     <TextBlock Style="{StaticResource SectionHeader}" Text="Colours (in sewing order)" />
                     <ListBox ItemsSource="{Binding Blocks}" SelectedItem="{Binding SelectedBlock}" MaxHeight="300"
                              HorizontalContentAlignment="Stretch" PreviewMouseLeftButtonDown="OnColourListMouseDown"
+                             SelectionChanged="OnColourListSelectionChanged"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="{x:Type vm:BlockViewModel}">

@@ -16,6 +16,8 @@ public sealed record Hoop(string Name, double WidthMm, double HeightMm)
     ];
 }
 
+public sealed record WindowPlacement(double Left, double Top, double Width, double Height, bool Maximized);
+
 /// <summary>Small user preferences, saved in %AppData%\PesEdit\settings.json.</summary>
 public sealed class Settings
 {
@@ -23,6 +25,9 @@ public sealed class Settings
     public bool ShowJumps { get; set; }
     public string FabricName { get; set; } = Fabric.All[0].Name;
     public string? LastFolder { get; set; }
+
+    /// <summary>The window's position and size when it was last closed (its normal size, if it was maximised).</summary>
+    public WindowPlacement? Window { get; set; }
 
     /// <summary>Tests point this elsewhere so they never touch the real settings file.</summary>
     internal static string? FilePathOverride { get; set; }

@@ -10,8 +10,9 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        var viewModel = new MainViewModel(new WpfDialogs(), Settings.Load());
-        var window = new MainWindow(viewModel);
+        var settings = Settings.Load();
+        var viewModel = new MainViewModel(new WpfDialogs(), settings);
+        var window = new MainWindow(viewModel, settings);
         MainWindow = window;
         window.Show();
 
