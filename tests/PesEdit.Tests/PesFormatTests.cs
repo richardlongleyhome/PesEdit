@@ -100,13 +100,21 @@ public class PesFormatTests
     }
 
     [Fact]
-    public void Size_fields_from_the_original_file_are_kept()
+    public void Size_fields_hold_the_design_size_even_if_the_original_had_the_hoop_size()
     {
-        var p = SampleDesign();
-        p.PecSizeFields = (1300, 1800);
-        var (read, bytes) = RoundTrip(p);
-        Assert.Equal(((short)1300, (short)1800), read.PecSizeFields);
-        Assert.Equal(1300, BitConverter.ToInt16(bytes, 0x16 + 520));
+        // As PE-Design writes for the 130 x 180 mm hoop. The machine reads these fields, so a shrunk
+        // design that kept them was rejected as too big for a 100 x 100 mm hoop.
+        var (_, original) = RoundTrip(SampleDesign());
+        BitConverter.GetBytes((short)1300).CopyTo(original, 0x16 + 520);
+        BitConverter.GetBytes((short)1800).CopyTo(original, 0x16 + 522);
+        var p = PesReader.Read(new MemoryStream(original));
+
+        Transforms.Scale(p, 0.5, 0.5);
+        var (_, bytes) = RoundTrip(p);
+
+        var bounds = p.GetBounds();
+        Assert.Equal((short)Math.Round(bounds.Width), BitConverter.ToInt16(bytes, 0x16 + 520));
+        Assert.Equal((short)Math.Round(bounds.Height), BitConverter.ToInt16(bytes, 0x16 + 522));
     }
 
     [Fact]

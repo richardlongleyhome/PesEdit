@@ -89,10 +89,9 @@ public class CombineTests
     }
 
     [Fact]
-    public void Size_fields_too_small_for_a_combined_design_are_replaced_by_the_design_size()
+    public void Size_fields_hold_the_combined_design_size()
     {
         var p = Square(0, 0, 300);
-        p.PecSizeFields = (300, 300);
         Transforms.Append(p, Square(400, 0, 300));
         var path = Path.Combine(Path.GetTempPath(), $"combine-{Guid.NewGuid():N}.pes");
         try
@@ -102,27 +101,6 @@ public class CombineTests
             var pec = BitConverter.ToInt32(bytes, 8);
             Assert.Equal(700, BitConverter.ToInt16(bytes, pec + 512 + 8));
             Assert.Equal(300, BitConverter.ToInt16(bytes, pec + 512 + 10));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
-    public void Hoop_sized_fields_are_kept_when_the_combined_design_still_fits()
-    {
-        var p = Square(0, 0, 300);
-        p.PecSizeFields = (1300, 1800);
-        Transforms.Append(p, Square(400, 0, 300));
-        var path = Path.Combine(Path.GetTempPath(), $"combine-{Guid.NewGuid():N}.pes");
-        try
-        {
-            PesWriter.Write(p, path);
-            var bytes = File.ReadAllBytes(path);
-            var pec = BitConverter.ToInt32(bytes, 8);
-            Assert.Equal(1300, BitConverter.ToInt16(bytes, pec + 512 + 8));
-            Assert.Equal(1800, BitConverter.ToInt16(bytes, pec + 512 + 10));
         }
         finally
         {

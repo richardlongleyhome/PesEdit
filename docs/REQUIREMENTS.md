@@ -26,7 +26,7 @@ Status key: **Done** · **Needs testing** · **Planned** (later phase)
 | 1.7 | Mirror the design | Done | Left-right and top-bottom. |
 | 1.8 | Delete colour blocks | Done | With confirmation. At least one colour must remain. |
 | 1.9 | Reorder colour blocks (stitching sequence) | Done | Earlier/Later buttons. "Merge repeats" joins neighbouring blocks of the same thread. |
-| 1.10 | Save a PES file that works on the machine | **Needs testing** | Writes a PES v1 header plus a full PEC section (stitches, colours, size, thumbnails). Checked against a real PE-Design file (`38002.pes`, 15 colours, 12,322 stitches): an unedited re-save reproduces PE-Design's PEC header and stitch data **byte for byte**. Only the preview pictures are redrawn. **Not yet tried on the M380D.** |
+| 1.10 | Save a PES file that works on the machine | **Needs testing** | Writes a PES v1 header plus a full PEC section (stitches, colours, size, thumbnails). Checked against a real PE-Design file (`38002.pes`, 15 colours, 12,322 stitches): an unedited re-save reproduces PE-Design's PEC header and stitch data **byte for byte**, apart from the size fields (always the design size: PE-Design's hoop-sized values made the machine reject shrunk designs as too big). Only the preview pictures are redrawn. **Not yet tried on the M380D.** |
 | 1.11 | Keep backups of original files | Done | The first overwrite keeps `<name> (original).pes`. "Save as" suggests a new name. Saves go via a temporary file. Warns about unsaved changes on close. |
 | 1.12 | Undo mistakes | Done | Undo/redo, up to 50 steps. |
 | 1.13 | Check the design fits the hoop | Done | Hoop sizes selectable (default 100 × 100 mm). Shows a warning in the status bar, and asks before saving an oversized design. |
@@ -55,8 +55,7 @@ same size at first, and allow the import to be rejected if it doesn't look right
 - The preview always centres the combined design in the hoop, as the machine does.
 - Size tracking is now per colour block, so a part shrunk before or during placing still counts towards the 80% limit
   later, and option 2 thins each part back to its own original density.
-- When saving, the original file's PEC size fields are kept unless the design has grown past them, in which case the
-  design size is written.
+- When saving, the PEC size fields hold the design size (originally the file's values were kept, which got shrunk designs rejected by the machine as too big).
 - Tested by combining `38002.pes` with a 50% copy of itself (option 2) in the 130 × 180 mm hoop: 30 colours,
   21,242 stitches, 94.9 × 172.3 mm, reads back correctly. Not yet sewn.
 

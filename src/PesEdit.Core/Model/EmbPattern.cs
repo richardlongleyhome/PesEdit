@@ -83,13 +83,6 @@ public sealed class EmbPattern
     public List<ColorBlock> Blocks { get; } = [];
 
     /// <summary>
-    /// The two size fields from the PEC stitch block header, as read from the original file.
-    /// PE-Design writes the hoop size here (e.g. 1300 x 1800); other tools write the design size.
-    /// Kept so re-saved files match what the machine has always been given.
-    /// </summary>
-    public (short Width, short Height)? PecSizeFields { get; set; }
-
-    /// <summary>
     /// Size relative to the original, per axis: the smallest of any part (1 = original).
     /// Used to warn about shrinking too far in total, across several resizes.
     /// </summary>
@@ -128,11 +121,7 @@ public sealed class EmbPattern
 
     public EmbPattern Clone()
     {
-        var copy = new EmbPattern
-        {
-            Name = Name,
-            PecSizeFields = PecSizeFields,
-        };
+        var copy = new EmbPattern { Name = Name };
         copy.Blocks.AddRange(Blocks.Select(b => b.Clone()));
         return copy;
     }

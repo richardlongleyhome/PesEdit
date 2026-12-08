@@ -40,7 +40,7 @@ To check real designs as well, without adding them to the repository, point the 
 $env:PESEDIT_SAMPLES = "C:\path\to\designs"; dotnet test
 ```
 
-For each file, an unedited re-save must reproduce the original PEC header and stitch data byte for byte.
+For each file, an unedited re-save must reproduce the original PEC header and stitch data byte for byte, apart from the two size fields (always the design size; see below).
 
 ## About the file format
 
@@ -63,7 +63,8 @@ saved file as stitches rather than editable shapes. To protect originals:
 Other details:
 
 - **Thread colours:** a .pes file stores a position (1–64) in Brother's fixed colour chart, and the machine shows the matching Brother thread number (e.g. 800 Red). The app shows those numbers. The table is in `Model/PecPalette.cs`, with its sources; the two ambiguous numbers were confirmed on the machine. Positions 62–64 are appliqué markers, not threads: they aren't offered as colours, but designs using them are labelled and saved intact. Screen colours are approximate.
-- **The writer follows PE-Design's encoding**: per-axis short/long stitch records, a zero-length jump after each colour change, spaces in the header, and the original file's size fields (PE-Design writes the hoop size there; replaced by the design size if the design has grown past them) and coordinates. An unedited design re-saves with byte-identical stitch data.
+- **The writer follows PE-Design's encoding**: per-axis short/long stitch records, a zero-length jump after each colour change, spaces in the header, and the original coordinates. An unedited design re-saves with byte-identical stitch data.
+- **The PEC size fields always hold the design size.** PE-Design writes the hoop size there (e.g. 1300 × 1800 for 130 × 180 mm), but the machine checks them against its hoop: a design shrunk to fit 100 × 100 mm that kept 1300 × 1800 was rejected as too big.
 - **Each colour block starts with a jump.** If an edit leaves a block starting with a sewn stitch, a trimmed jump is added, so reordering or deleting colours can't leave a long sewn stitch across the design.
 - **Resizing** moves stitches; it doesn't re-digitise. The limits (80%–120%) are judged against the size of the design as opened, so several small resizes add up. Shrinking below 80% offers a choice (`Core/StitchOptimizer.cs`):
   1. Remove stitches under 0.4 mm, keeping the tie-in/tie-off stitches at each end of a run.

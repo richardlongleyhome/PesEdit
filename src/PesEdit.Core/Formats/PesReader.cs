@@ -59,11 +59,9 @@ public static class PesReader
 
         stream.Position = pecStart + 512 + 2;
         var blockLength = ReadUInt24(reader);
-        stream.Position = pecStart + 512 + 8;
-        var sizeFields = (reader.ReadInt16(), reader.ReadInt16());
         stream.Position = pecStart + 512 + 16; // first stitch
 
-        var pattern = new EmbPattern { Name = label.Length > 0 ? label : "Untitled", PecSizeFields = sizeFields };
+        var pattern = new EmbPattern { Name = label.Length > 0 ? label : "Untitled" };
         ReadStitches(reader, pattern, colorIndices, pecStart + 512 + blockLength);
         return pattern;
     }

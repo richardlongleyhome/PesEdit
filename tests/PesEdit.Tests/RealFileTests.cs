@@ -44,12 +44,22 @@ public class RealFileTests
         var (origPec, origLength) = PecSpan(original);
         var (newPec, newLength) = PecSpan(resaved);
 
-        // The label holds the design name; compare everything after it.
+        // The label holds the design name; compare everything after it, except the two size fields,
+        // which are always written as the design size (PE-Design puts the hoop size there).
         const int labelLength = 20;
+        const int sizeFields = 512 + 8, sizeFieldsLength = 4;
         Assert.Equal(origLength, newLength);
-        Assert.Equal(
-            original.AsSpan(origPec + labelLength, 512 - labelLength + origLength).ToArray(),
-            resaved.AsSpan(newPec + labelLength, 512 - labelLength + newLength).ToArray());
+        byte[] Comparable(byte[] file, int pec)
+        {
+            var span = file.AsSpan(pec + labelLength, 512 - labelLength + origLength).ToArray();
+            Array.Clear(span, sizeFields - labelLength, sizeFieldsLength);
+            return span;
+        }
+        Assert.Equal(Comparable(original, origPec), Comparable(resaved, newPec));
+
+        var bounds = pattern.GetBounds();
+        Assert.Equal((short)Math.Round(bounds.Width), BitConverter.ToInt16(resaved, newPec + sizeFields));
+        Assert.Equal((short)Math.Round(bounds.Height), BitConverter.ToInt16(resaved, newPec + sizeFields + 2));
     }
 
     private static (int PecStart, int StitchBlockLength) PecSpan(byte[] file)
