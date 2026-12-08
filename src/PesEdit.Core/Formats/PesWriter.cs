@@ -32,9 +32,6 @@ public static class PesWriter
         if (pattern.Blocks.Count > 255)
             throw new InvalidOperationException("A PES file can hold at most 255 colour changes.");
 
-        // Coordinates are written exactly as they are (no re-centring): the machine positions
-        // designs from their stitch extent, and keeping the original origin means an unedited
-        // design saves with byte-identical stitch data.
         var toWrite = pattern.Clone();
         toWrite.Blocks.RemoveAll(block => block.SewnStitchCount == 0);
 
@@ -78,7 +75,7 @@ public static class PesWriter
         w.Write((short)0x1E0);
         w.Write((short)0x1B0);
 
-        EncodeStitches(w, pattern);
+        EncodeStitches(w, pattern, bounds);
 
         var blockEnd = w.BaseStream.Position;
         w.BaseStream.Position = blockStart + 2;
@@ -90,8 +87,15 @@ public static class PesWriter
             w.Write(icon);
     }
 
-    private static void EncodeStitches(BinaryWriter w, EmbPattern pattern)
+    private static void EncodeStitches(BinaryWriter w, EmbPattern pattern, Bounds bounds)
     {
+        // The design is shifted so its top-left corner is at the origin, where the stitch data starts.
+        // Files the machine accepts are all laid out this way: it measures and places the design from
+        // the origin, so a design resized about its centre (left away from the origin) was rejected
+        // as too big and shown cut off. Files already laid out this way keep identical stitch data.
+        var originX = (int)Math.Round(bounds.Left);
+        var originY = (int)Math.Round(bounds.Top);
+
         // Positions are tracked as rounded integers so rounding never drifts.
         int cx = 0, cy = 0;
         var colorToggle = true;
@@ -108,8 +112,8 @@ public static class PesWriter
             for (var s = 0; s < block.Stitches.Count; s++)
             {
                 var p = block.Stitches[s];
-                var tx = (int)Math.Round(p.X);
-                var ty = (int)Math.Round(p.Y);
+                var tx = (int)Math.Round(p.X) - originX;
+                var ty = (int)Math.Round(p.Y) - originY;
 
                 // A block must start with a jump, so that deleting or reordering blocks can never
                 // create a long sewn stitch across the design. Blocks from PE-Design already do

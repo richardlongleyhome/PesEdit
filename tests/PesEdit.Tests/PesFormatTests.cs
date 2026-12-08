@@ -92,11 +92,30 @@ public class PesFormatTests
     }
 
     [Fact]
-    public void Coordinates_are_kept_exactly()
+    public void A_design_starting_at_the_origin_keeps_its_coordinates()
     {
         var original = SampleDesign();
+        Assert.Equal((0.0, 0.0), (original.GetBounds().Left, original.GetBounds().Top));
         var (read, _) = RoundTrip(original);
         Assert.Equal(original.GetBounds(), read.GetBounds());
+    }
+
+    [Fact]
+    public void A_shrunk_design_is_saved_with_its_top_left_corner_at_the_origin()
+    {
+        // Resizing works about the centre, which leaves the design away from the origin. The machine
+        // measures from the origin, so a 60% copy of a 56.9 x 158.4 mm design was rejected as too big.
+        var p = SampleDesign();
+        Transforms.Scale(p, 0.6, 0.6);
+        var shrunk = p.GetBounds();
+        Assert.NotEqual(0, Math.Round(shrunk.Left));
+
+        var (read, _) = RoundTrip(p);
+
+        var bounds = read.GetBounds();
+        Assert.Equal((0.0, 0.0), (bounds.Left, bounds.Top));
+        Assert.Equal(Math.Round(shrunk.Width), bounds.Width, 0);
+        Assert.Equal(Math.Round(shrunk.Height), bounds.Height, 0);
     }
 
     [Fact]

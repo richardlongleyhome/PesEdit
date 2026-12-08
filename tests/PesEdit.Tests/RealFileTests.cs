@@ -44,22 +44,32 @@ public class RealFileTests
         var (origPec, origLength) = PecSpan(original);
         var (newPec, newLength) = PecSpan(resaved);
 
-        // The label holds the design name; compare everything after it, except the two size fields,
-        // which are always written as the design size (PE-Design puts the hoop size there).
+        // The label holds the design name; compare everything after it, except:
+        // - the two size fields, always written as the design size (PE-Design may put the hoop size there);
+        // - if the design didn't start at the origin, the first stitch record (the jump from the origin),
+        //   because the design is moved so its top-left corner is at the origin. Every later record is
+        //   relative to the one before, so it's unchanged.
         const int labelLength = 20;
         const int sizeFields = 512 + 8, sizeFieldsLength = 4;
+        const int firstRecord = 512 + 16, firstRecordLength = 4;
+        var bounds = pattern.GetBounds();
+        var moved = Math.Round(bounds.Left) != 0 || Math.Round(bounds.Top) != 0;
+
         Assert.Equal(origLength, newLength);
         byte[] Comparable(byte[] file, int pec)
         {
             var span = file.AsSpan(pec + labelLength, 512 - labelLength + origLength).ToArray();
             Array.Clear(span, sizeFields - labelLength, sizeFieldsLength);
+            if (moved) Array.Clear(span, firstRecord - labelLength, firstRecordLength);
             return span;
         }
         Assert.Equal(Comparable(original, origPec), Comparable(resaved, newPec));
 
-        var bounds = pattern.GetBounds();
         Assert.Equal((short)Math.Round(bounds.Width), BitConverter.ToInt16(resaved, newPec + sizeFields));
         Assert.Equal((short)Math.Round(bounds.Height), BitConverter.ToInt16(resaved, newPec + sizeFields + 2));
+
+        var resavedBounds = PesReader.Read(new MemoryStream(resaved)).GetBounds();
+        Assert.Equal((0.0, 0.0), (resavedBounds.Left, resavedBounds.Top));
     }
 
     private static (int PecStart, int StitchBlockLength) PecSpan(byte[] file)

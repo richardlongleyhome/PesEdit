@@ -26,7 +26,7 @@ Status key: **Done** · **Needs testing** · **Planned** (later phase)
 | 1.7 | Mirror the design | Done | Left-right and top-bottom. |
 | 1.8 | Delete colour blocks | Done | With confirmation. At least one colour must remain. |
 | 1.9 | Reorder colour blocks (stitching sequence) | Done | Earlier/Later buttons. "Merge repeats" joins neighbouring blocks of the same thread. |
-| 1.10 | Save a PES file that works on the machine | **Needs testing** | Writes a PES v1 header plus a full PEC section (stitches, colours, size, thumbnails). Checked against a real PE-Design file (`38002.pes`, 15 colours, 12,322 stitches): an unedited re-save reproduces PE-Design's PEC header and stitch data **byte for byte**, apart from the size fields (always the design size: PE-Design's hoop-sized values made the machine reject shrunk designs as too big). Only the preview pictures are redrawn. **Not yet tried on the M380D.** |
+| 1.10 | Save a PES file that works on the machine | **Needs testing** | Writes a PES v1 header plus a full PEC section (stitches, colours, size, thumbnails). Checked against a real PE-Design file (`38002.pes`, 15 colours, 12,322 stitches): an unedited re-save reproduces PE-Design's PEC header and stitch data **byte for byte**, apart from the size fields (always the design size: PE-Design's hoop-sized values made the machine reject shrunk designs as too big) and the first jump when the design is moved so its top-left corner is at the origin (shrunk designs left away from the origin were also rejected as too big, and shown cut off). A read-save-read check of 100 designs from her USB stick keeps every stitch. Only the preview pictures are redrawn. **First machine test (8 Dec 2026): shrunk designs were rejected as too big. Both causes above are fixed; awaiting a retest.** |
 | 1.11 | Keep backups of original files | Done | The first overwrite keeps `<name> (original).pes`. "Save as" suggests a new name. Saves go via a temporary file. Warns about unsaved changes on close. |
 | 1.12 | Undo mistakes | Done | Undo/redo, up to 50 steps. |
 | 1.13 | Check the design fits the hoop | Done | Hoop sizes selectable (default 100 × 100 mm). Shows a warning in the status bar, and asks before saving an oversized design. |
@@ -73,7 +73,7 @@ These weren't specified. Each can be revisited.
 
 - Confirm the hoop size(s) used with the M380D.
 - More of her real `.pes` files, especially ones she saved herself in PE-Design 11 (one downloaded design has been tested so far).
-- Result of the first machine test (requirement 1.10).
+- Result of the machine retest after the size and origin fixes (requirement 1.10).
 - ~~Confirm two Brother thread numbers on the machine.~~ Done: position 34 Cream Yellow = 812, position 57 = 307 Linen (not a second Flesh Pink; position 42 Flesh Pink is 124).
 
 ## Candidate improvements
